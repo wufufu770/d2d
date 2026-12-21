@@ -1387,7 +1387,10 @@ test('host 路由 xring-start: 校验分型(400 target/scope/预算) + 单活跃
   const bad4 = await driveRoute(handler, 'GET', '/d2d/api/xring-start')
   assert.equal(bad4.code, 405, 'GET 拒(POST-only)')
   // happy: 注入 spawn 捕获参数
+  // D2D 指向仓库根(与实现同源推导, 不依赖本机 ~/d2d 存在) — 先例 14: 夹具不得硬编码本机目录
   const spawned = []
+  const prevD2D = process.env.D2D
+  process.env.D2D = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..')
   _setXringSpawn((cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 4321, unref() {} } })
   const ok = await driveRoute(handler, 'POST', '/d2d/api/xring-start', { target: 'https://demo-src.com', scope: 'demo-src.com', maxHours: 1 })
   assert.equal(ok.code, 200)
@@ -1403,5 +1406,6 @@ test('host 路由 xring-start: 校验分型(400 target/scope/预算) + 单活跃
   assert.ok(a.includes('--skip-reset'), '非 DVWA 靶默认跳过重置')
   assert.ok(spawned[0].opts.detached === true, 'detached(宿主重启不牵连)')
   // 环境恢复
+  if (prevD2D === undefined) delete process.env.D2D; else process.env.D2D = prevD2D
   _setXringSpawn(() => { throw new Error('test-scope-only') })
 })
