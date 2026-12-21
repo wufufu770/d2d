@@ -62,10 +62,14 @@
   尝试=预算浪费+证据污染; 出口阻断信号（Proxy CONNECT aborted 类）=如实记录为环境观察。
 - `repro_paths.json` 的 `steps[]` 会被宿主侧重放器逐行机械执行（不猜、不解析散文）：
   请求行写 `"METHOD /path?query"` 形态（方法大写+空格+以 / 开头的相对路径），
-  断言行写 `"EXPECT <响应体特征子串>"`。带载荷的请求写 `"POST /path --data <固定表单串>"`
-  （载荷为固定值原样重放，不支持变量或参数化构造）。重放器内建 cookie jar：响应
-  Set-Cookie 自动入 jar 并随后续请求回放（会话跟随=浏览器自然语义）。叙述式步骤
-  （"Authenticate to …"、"Authenticated session."、"Send the payload …"）无法被机械
+  断言行写 `"EXPECT <响应体特征子串>"`。带载荷的请求写 `"POST /path --data <固定表单串>"`。
+  **变量行**（B6 起支持，用于非典型多步链）：`"EXTRACT <变量名> <点路径|/正则/>"`
+  从上一条响应体取值（JSON 走点路径如 `data.id`；非 JSON 用 `/value="(TOK-[0-9]+)"/` 取第 1
+  分组），后续请求以 `{{变量名}}` 引用（路径与 `--data` 均可）；取不到值=链断转人工，不猜。
+  例：`["GET /api/item", "EXTRACT id data.id", "GET /show/{{id}}", "EXPECT DETAIL"]`。
+  重放器内建 cookie jar：响应 Set-Cookie 自动入 jar 并随后续请求回放（会话跟随=浏览器自然
+  语义）；**同一 run 内跨 finding 共享**（前一条 finding 建立的会话对后续 finding 生效）。
+  叙述式步骤（"Authenticate to …"、"Authenticated session."、"Send the payload …"）无法被机械
   执行，整单转人工；需要登录态但登录序列无法用固定值表达的步骤会如实 fail
   （fail 是有效验证数据）。
 

@@ -368,7 +368,13 @@ log('能力调用统计（top20）:', JSON.stringify(capabilityLog))
 log('进入回流阶段（mode=queue, verifyRunner targetBase=' + TARGET_BASE + '）')
 const rf = await reflow({
   workspace: WORKSPACE, runId: RUN_ID, graphdUrl: GRAPHD_URL, hostToken, eventsFile: EVENTS, eng: `xring-${RUN_ID}`, mode: 'queue',
-  verifyRunner: createVerifyRunner({ targetBase: TARGET_BASE, eng: `xring-${RUN_ID}` }),
+  // REP-1 配套(B6): X-Ring 验证也落 HAR —— 报告取「HTTP 报文请求/响应」五段的来源。
+  // 路径与调度器同源(<runsBase>/<eng>/evidence/har), 报告按 f.eng=xring-<RUN_ID> 即可命中。
+  verifyRunner: createVerifyRunner({
+    targetBase: TARGET_BASE,
+    eng: `xring-${RUN_ID}`,
+    harDir: `${process.env.P2P_RUNS_DIR || process.env.D2D_RUNS_DIR || `${process.env.D2D_DATA_DIR || path.join(os.homedir(), '.d2d-data')}/runs`}/xring-${RUN_ID}/evidence/har`,
+  }),
   // E15/R-05: 跨 run 接力（仅 task-file 模式——无参缺省零行为变化）
   ...(TASK_FILE
     ? {

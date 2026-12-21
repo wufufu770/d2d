@@ -1,6 +1,48 @@
 name: ci
 on: [push, pull_request]
 jobs:
+  # AUTO-1 分片轨: 148 个测试文件按 (NR-1)%4 均衡切片并行(全量单命令曾逼近 10 分钟门禁)。
+  # 基线数字由 scripts/ops/mocha-summary.mjs 从 JSON reporter 机器输出并作为 artifact 留存,
+  # 不再人工誊抄进 state.md。
+  mocha:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 插件测试分片 ${{ matrix.shard }}/4
+        # XR-P0: 前置根依赖安装 —— xring 测试三级上跳 import scripts/xring/validate.mjs,
+        # 其 ajv/ajv-formats 在根 package.json(CI 须先 npm ci 根, 否则 ERR_MODULE_NOT_FOUND)
+        # E13/R-01 保持无 --exit。
+        run: |
+          npm ci --no-audit --no-fund
+          cd plugin/pentest-dsh
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          FILES=$(ls test/*.test.mjs | sort | awk -v s="${{ matrix.shard }}" -v n=4 '(NR-1) % n == (s-1)')
+          echo "shard ${{ matrix.shard }}/4 → $(echo "$FILES" | wc -l) 个文件"
+          OUT="mocha-shard-${{ matrix.shard }}.json"
+          # JSON 直写文件(output 选项): 被测代码会往 stdout 打印(实测有 ▶ 污染), 不能靠管道解析
+          set +e
+          npx mocha $FILES --reporter json --reporter-option output="$OUT"
+          rc=$?
+          set -e
+          node ../../scripts/ops/mocha-summary.mjs --in "$OUT" --out "mocha-shard-${{ matrix.shard }}-summary.json" || true
+          exit $rc
+      - name: 上传分片基线
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mocha-shard-${{ matrix.shard }}
+          path: |
+            plugin/pentest-dsh/mocha-shard-${{ matrix.shard }}.json
+            plugin/pentest-dsh/mocha-shard-${{ matrix.shard }}-summary.json
+          if-no-files-found: warn
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -12,16 +54,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           # HYG-1: python 3.11→3.12 对齐 gates.yml 轨(单一来源); 依赖改 -r requirements.txt
-          # (ladybug==0.21.2+pytest==9.1.1 钉版 — 弃"pip install kuzu pytest"未钉形态)
           python-version: '3.12'
-      - name: 插件测试(pentest-dsh)
-        # XR-P0: 前置根依赖安装 —— xring 测试三级上跳 import scripts/xring/validate.mjs,
-        # 其 ajv/ajv-formats 在根 package.json(CI 须先 npm ci 根, 否则 ERR_MODULE_NOT_FOUND)
-        # E11b: mocha --exit —— mock server 句柄的非确定性挂源(1.2.0 池)不再阻塞 CI 退出;
-        # fail 语义保持(有 failing 仍非零退出)。
-        # E13/R-01 摘除 --exit（技术债到期日）: 挂源根因定谳=xring-p1 真子进程弃管
-        # （收割笔同批落库, 单文件 3/3+全量多轮 rc=0 验收实录见 docs/devlog.md E13 段）。
-        run: npm ci --no-audit --no-fund && cd plugin/pentest-dsh && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund) && npx mocha "test/*.test.mjs"
       - name: 面板测试(d2d-panel)
         run: cd plugin/d2d-panel && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund) && node scripts/build-client.mjs && npm test
       - name: graphd 门禁测试(全目录 tests/ 含 gatewarden/, 基线 406 例)

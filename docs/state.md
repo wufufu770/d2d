@@ -7,9 +7,9 @@
 > “自动生成区”指形态与纪律——口径固定、禁止手工誊抄、不跨批拼凑，生成脚本化归后续批。
 > 口径：测试基线 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`（CI 同款）/
 > panel `npm test`；HEAD 以 `git log -1` 实测为准；CI 绿以分支 push 为准。
-> 以下底账时点：REP/EFF/POOL 功能批（2026-12-21，已落库并推送 `2ad856a`，四 workflow 全绿）；
-> 积压清账已由 BASE-1 基座批（2303ebf）落库，供应链清障由 SEC-1 批（df7538f/f3ba2dd）完成，
-> 工作树干净。
+> 以下底账时点：XRN/EXP/DOC/AUTO/CFG 批（2026-12-21，B6→B8+B1+B2 一次推进）；
+> 积压清账=BASE-1（2303ebf）、供应链清障=SEC-1（df7538f）、报告/派发/存储池=REP-EFF-POOL
+> （2ad856a/463d616）。工作树干净。**接手先读 [docs/index.md](index.md) 导航**。
 
 ## 当前底账
 - 远端 HEAD：`git ls-remote origin main` 实测为准（RECOV-1 时点=本批收官 commit）；
@@ -27,10 +27,10 @@
 - CI：**功能批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat，run
   50822587766 / 50822587736 / 50822587630 / 50822587674）；gates 的 npm audit 已清零
   （SEC-1 批逐族消除 qs / @modelcontextprotocol/client / cross-spawn / undici / zod）
-- 测试基线（**功能批时点实测**，2026-12-21）：pytest **466** / mocha
-  **2336 passing+2 pending 0 failing**（2319→2336：报告两测改目录断言+严格五段 +1、
-  pool-janitor +12、eff-first-wave +4）/ panel **156**（`npm test`，无需 D2D 覆盖——
-  xring-start 夹具已改为自推仓库根）
+- 测试基线（**XRN/EXP/DOC/AUTO/CFG 批时点实测**，2026-12-21）：pytest **466** / mocha
+  **2353 passing+2 pending 0 failing**（2336→2353：xring-b6 +9、config-resolve +8）/ panel **156**
+  （`npm test`，无需 D2D 覆盖）。**基线数字的机器真相源已迁至 [config/baseline.json](../config/baseline.json)**，
+  `node scripts/ops/gen-state.mjs --check` 校验本行是否漂移（AUTO-1）
   （口径 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`[CI 同款] / panel `npm test`；
   注：本机 `NODE_OPTIONS` 的 mcp_proxy preload 会劫持 loopback fetch，致 e11a/xring-p4 四例
   报 `fetch failed`；清 `NODE_OPTIONS=` 后全绿，属环境噪声非代码失败）

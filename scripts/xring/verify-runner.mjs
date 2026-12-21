@@ -44,6 +44,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import https from 'node:https'
 import http from 'node:http'
+import { createEvidenceSink, keyFromFile } from '../gateway/evidence-crypto.mjs'
 
 const expandHome = (p) => String(p ?? '').replace(/^~(?=\/|$)/, os.homedir())
 import os from 'node:os'
@@ -107,7 +108,40 @@ function loadCreds(credsDir, eng, credRef) {
   return { user, pass, userField: kv[`CRED_${R}_USERFIELD`] ?? 'username', passField: kv[`CRED_${R}_PASSFIELD`] ?? 'password' }
 }
 
-export function createVerifyRunner({ replay = null, targetBase = '', fetchImpl = fetch, timeoutMs = 8000, eng = '', credsDir = null } = {}) {
+/** REP-1 配套(B6): X-Ring 重放末次请求/响应落 HAR —— 漏洞报告取 HTTP 报文的唯一来源。
+ * 路径 <harDir>/<findingId>.har; 默认经 evidence-crypto 加密(D2D_EVIDENCE_ENC=0 明文)。
+ * 失败 fail-open: 证据落盘问题不得使验证主流程失败(与 validator writeEvidenceHar 同口径)。 */
+function writeReplayHar(ex, findingId, { harDir, env = process.env, log } = {}) {
+  if (!harDir || !ex) return ''
+  try {
+    const fname = `${String(findingId ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^\.+/, '').slice(0, 80) || `finding-${Date.now()}`}.har`
+    const har = {
+      log: {
+        version: '1.2',
+        creator: { name: 'd2d-xring', version: '1' },
+        entries: [{
+          startedDateTime: new Date().toISOString(),
+          time: 0,
+          request: { method: ex.method, url: ex.url, headers: Object.entries(ex.headers ?? {}).map(([name, value]) => ({ name, value: String(value) })) },
+          response: { status: ex.status, statusText: '', mimeType: '', body: String(ex.body ?? '').slice(0, 4000) },
+        }],
+      },
+    }
+    fs.mkdirSync(harDir, { recursive: true })
+    const encOff = String(env.D2D_EVIDENCE_ENC ?? '') === '0'
+    const keyHex = encOff ? '' : keyFromFile(env.D2D_EVIDENCE_KEY_FILE ?? path.join(os.homedir(), '.config', 'd2d', 'host-token'))
+    createEvidenceSink(encOff ? { dir: harDir } : { keyHex, dir: harDir }).write(har, path.join(harDir, fname))
+    return fname
+  } catch (e) {
+    log?.(`[xring:verify] har-write-error: ${String(e?.message ?? e).slice(0, 120)}`)
+    return ''
+  }
+}
+
+export function createVerifyRunner({ replay = null, targetBase = '', fetchImpl = fetch, timeoutMs = 8000, eng = '', credsDir = null, harDir = null } = {}) {
+  // B6/EFF-2: cookie jar 提到 runner 作用域 —— 生命周期=engagement run(reflow 逐 finding 复用同一
+  // runner), 使跨 finding 的会话态可接力(原实现 jar 建在 replayHttp 内, 每次 verify 新建=链式验证断链)。
+  const sharedJar = new Map()
   return {
     /** replay: async (artifact) => { ok: bool, evidence } — 注入点（测试/外部执行器）。 */
     async verify(artifact) {
@@ -119,13 +153,13 @@ export function createVerifyRunner({ replay = null, targetBase = '', fetchImpl =
           return { verdict: 'fail', evidence: `replay threw: ${String(e?.message ?? e).slice(0, 200)}` }
         }
       }
-      return replayHttp(artifact, { targetBase, fetchImpl, timeoutMs, eng, credsDir: credsDir ?? path.join(os.homedir(), '.d2d-data', 'creds') })
+      return replayHttp(artifact, { targetBase, fetchImpl, timeoutMs, eng, harDir, jar: sharedJar, credsDir: credsDir ?? path.join(os.homedir(), '.d2d-data', 'creds') })
     },
   }
 }
 
 /** 纯 HTTP 重放（缺省执行器）。歧义/越界一律 manual 留验——宁留验不猜（拍板 4）。 */
-async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs = 8000, eng = '', credsDir }) {
+async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs = 8000, eng = '', credsDir, harDir = null, jar = null }) {
   const steps = Array.isArray(artifact?.steps) ? artifact.steps.map((s) => String(s)) : null
   if (!steps || steps.length === 0) return { verdict: 'manual', evidence: 'steps 缺或空——无重放脚本, 留人工验收' }
   let base
@@ -145,8 +179,9 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
       return { verdict: 'manual', evidence: 'env.tls.mode=ca 但缺 caPath——留人工验收' }
     tls = tlsRaw
   }
-  // XR-G4: cookie jar（内存, verify 调用生命周期=engagement run 绑定——不落盘）
-  const cookieJar = new Map()
+  // XR-G4: cookie jar（B6 起由 createVerifyRunner 注入共享实例, 生命周期=engagement run;
+  // 直接调用 replayHttp 无 jar 时仍回落本调用内的临时 jar——旧行为不变）
+  const cookieJar = jar ?? new Map()
   const cookieHeader = () => [...cookieJar.entries()].map(([k, v]) => `${k}=${v}`).join('; ')
   const absorbSetCookie = (res) => {
     const sc = res.headers?.getSetCookie?.() ?? []
@@ -159,6 +194,7 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
   // E11a#2: token session（进程内存——零落盘零日志零 evidence 回显）
   const session = { token: null }
   const extraHeaders = {} // E21/R-15: HEADER 行收集（声明后对后续全部请求生效）
+  const vars = {} // B6: EXTRACT 变量表({{name}} 引用), 生命周期=本次 verify
   const request = async (method, fullPath, body) => {
     const headers = { connection: 'close' } // E11a: 逐请求关连——测试进程不被 keep-alive 句柄挂住（mocha 退出语义）
     Object.assign(headers, extraHeaders) // R-15: 声明式 header（后声明覆盖同名缺省——显式优先）
@@ -174,6 +210,7 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
   }
   const evidenceParts = []
   let lastBody = null
+  let lastExchange = null // REP-1 配套(B6): 末次请求/响应快照, 供 writeReplayHar
   const statuses = []
   // XR-G7 分层: 每个 EXPECT 断言的请求路径先做 baseline GET（重放前——效应/预置探测）
   const expectPaths = []
@@ -249,7 +286,31 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
       evidenceParts.push(`AUTH✓(login ${res.status}, token 入会话)`)
       continue
     }
-    // XR-G4: --data 载荷形态（固定值重放——载荷字面量原样发, 无变量无提取）
+    // B6/EFF-3 偏锋: EXTRACT 变量行 —— "EXTRACT <name> <dotPath|/regex/>"
+    // 从上一条响应体取值, 后续请求以 {{name}} 引用(路径与 --data 均替换)。作用: 非典型多步链
+    // (CSRF token / 资源 id / 非 Bearer 令牌)才能被机械验证, 原实现只认 AUTH 的 Bearer 提取。
+    if (step.startsWith('EXTRACT ')) {
+      if (lastBody === null) return { verdict: 'manual', evidence: `步骤 ${i}: EXTRACT 先于任何请求（歧义序）——留人工验收` }
+      const em = /^EXTRACT\s+([A-Za-z0-9_-]+)\s+(.+)$/.exec(step)
+      if (!em) return { verdict: 'manual', evidence: `步骤 ${i}: EXTRACT 形态不可解析（"EXTRACT <name> <dotPath|/regex/>"）——留人工验收` }
+      const [, name, spec] = em
+      let val = null
+      const rm = /^\/(.+)\/([a-z]*)$/.exec(spec)
+      if (rm) {
+        const hit = new RegExp(rm[1], rm[2]).exec(lastBody)
+        val = hit ? (hit[1] ?? hit[0]) : null
+      } else {
+        try { val = extractDot(JSON.parse(lastBody), spec) } catch { val = null }
+      }
+      if (val === null || val === undefined || String(val) === '') {
+        // 提取失败=链断, 不猜不降级(与 AUTH 链同口径)
+        return { verdict: 'manual', evidence: `步骤 ${i}: EXTRACT ${name} 未取到值（${spec.slice(0, 60)}）——多步链断开, 留人工验收` }
+      }
+      vars[name] = String(val)
+      evidenceParts.push(`EXTRACT✓(${name})=${String(val).length}B`)
+      continue
+    }
+    // XR-G4: --data 载荷形态（固定值重放——载荷字面量原样发; B6 起支持 {{var}} 替换）
     const dm = /^(GET|POST|PUT|DELETE|HEAD|OPTIONS)\s+(\S+)\s+--data\s+(.+)$/.exec(step)
     let m = null, body
     if (dm) { m = dm; body = dm[3] }
@@ -257,7 +318,10 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
       m = /^(GET|POST|PUT|DELETE|HEAD|OPTIONS)\s+(\S+)$/.exec(step)
       if (!m) return { verdict: 'manual', evidence: `步骤 ${i}: 不可解析形态（"${step.slice(0, 60)}"）——歧义留人工验收` }
     }
-    const pathPart = m[2]
+    // B6: {{var}} 替换(路径与载荷)。未定义变量原样保留——不做隐式猜测, 由目标侧自然失败暴露。
+    const subst = (s) => String(s ?? '').replace(/\{\{([A-Za-z0-9_-]+)\}\}/g, (all, k) => (k in vars ? vars[k] : all))
+    const pathPart = subst(m[2])
+    if (body !== undefined) body = subst(body)
     if (!pathPart.startsWith('/')) {
       return { verdict: 'manual', evidence: `步骤 ${i}: 非相对路径（"${pathPart.slice(0, 60)}"）——目标面硬边界, 靶外尝试不执行, 留人工验收` }
     }
@@ -270,6 +334,12 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
     absorbSetCookie(res)
     statuses.push(res.status)
     lastBody = await res.text().catch(() => '')
+    // REP-1 配套(B6): 记录末次交换(请求面/响应面), 供 HAR 落盘后报告取报文
+    lastExchange = {
+      method: m[1], url: base.origin + pathPart, status: res.status,
+      headers: { ...(cookieJar.size ? { cookie: cookieHeader() } : {}), ...extraHeaders },
+      body: lastBody,
+    }
     evidenceParts.push(`${m[1]} ${pathPart.slice(0, 40)}${body !== undefined ? '(--data)' : ''}→${res.status}`)
   }
   if (!evidenceParts.some((p) => p.startsWith('EXPECT'))) {
@@ -280,5 +350,7 @@ async function replayHttp(artifact, { targetBase, fetchImpl = fetch, timeoutMs =
     ? '; XR-G7 分层: 独立复现语义未证（baseline 探测留痕见请求链——效应依赖/预置嫌疑时判定权打折, 人工面终裁）'
     : ''
   // XR-G4 顺手: 请求链逐条进 evidence（既有 evidenceParts 只进计数不进内容——与 fail 侧信息量对齐）
-  return { verdict: 'pass', evidence: `重放通过: ${steps.length} 步/${statuses.length} 请求 + ${evidenceParts.filter((p) => p.startsWith('EXPECT')).length} 断言 | ${evidenceParts.join(' ; ')}${layered}` }
+  // REP-1 配套(B6): verified 结论落 HAR —— 报告据此渲染「HTTP 报文请求/响应」五段
+  const harFile = writeReplayHar(lastExchange, artifact?.id, { harDir })
+  return { verdict: 'pass', evidence: `重放通过: ${steps.length} 步/${statuses.length} 请求 + ${evidenceParts.filter((p) => p.startsWith('EXPECT')).length} 断言 | ${evidenceParts.join(' ; ')}${layered}`, ...(harFile ? { harFile } : {}) }
 }

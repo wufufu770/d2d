@@ -27,6 +27,21 @@ jobs:
           if git grep -qiE 'X-Auth.*[0-9a-f]{32}' -- ':!*.md' ':!docs/*'; then echo "❌ 疑似凭证入库"; exit 1; fi
       - name: "Manifest integrity (V-16: 白名单口径, 排除活跃日志)"
         run: sha256sum -c manifest.sha256 --quiet
+      - name: "Manifest 一致性 (AUTO-1: 清单↔git 索引双向无差集)"
+        # 现有 V-16 只验「清单内文件未被改」, 不验「仓内文件是否漏收进清单」——XR-P2 事故
+        # (regen 时 untracked 文件漏收)正是从这条缝漏过去的。此处补双向 comm:
+        #   ① tracked 但不在清单 → 漏收(须 regen);
+        #   ② 在清单但不在 tracked → 幽灵条目(文件已删而清单未 regen)。
+        # quotePath=false 保证非 ASCII 文件名与清单同形; manifest 自身的 # 锚定段按行首过滤。
+        run: |
+          git -c core.quotePath=false ls-files | grep -v '^manifest\.sha256$' | sort > /tmp/auto1-tracked
+          grep -v '^#' manifest.sha256 | sed 's/^[0-9a-f]\{64\}  //' | sort > /tmp/auto1-manifest
+          MISSING=$(comm -23 /tmp/auto1-tracked /tmp/auto1-manifest)
+          GHOST=$(comm -13 /tmp/auto1-tracked /tmp/auto1-manifest)
+          if [ -n "$MISSING" ]; then echo "❌ 漏收进 manifest (须 regen):"; echo "$MISSING" | head -20; fi
+          if [ -n "$GHOST" ]; then echo "❌ 清单幽灵条目 (文件已不在索引):"; echo "$GHOST" | head -20; fi
+          if [ -n "$MISSING$GHOST" ]; then echo "修法: git add -A && node scripts/ops/manifest-regen.mjs --write"; exit 1; fi
+          echo "✅ manifest 与 git 索引双向一致 ($(wc -l < /tmp/auto1-tracked) 条)"
       - name: "Card schema gate (T3-1-1: 种子包全量过 Schema, 错字段/缺必填直接挂)"
         run: node scripts/brain/validate-cards.mjs --seed
       - run: python -m pytest tests/ -q

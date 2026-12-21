@@ -914,3 +914,60 @@ mocha 2245+panel 97（见后台结果）。**对齐确认**：align 闸 3/3 全�
 **未做（撞禁区或需授权）**：`checkBash` 契约本体（do-not-touch:43 已落地）内加「池路径禁删」
 门需按行授权，本批以「废除唯一外部删除者 + 清理权独占锁」达成隔离；brief 24KB 裁剪与
 scheduler.js [584,632] 的注入裁剪同属禁区，未动。
+
+## XRN/EXP/DOC/AUTO/CFG 批（2026-12-21，B6→B8 + B1 + B2 一次推进）
+
+**B6 X-Ring（用户点名的创新点，做「深入」与「偏锋」两侧）**
+- **深入-证据链**：`verify-runner.mjs` 新增 `writeReplayHar` —— 验证 pass 时把末次请求/响应落
+  `<harDir>/<id>.har`（默认 AES-256-GCM，`D2D_EVIDENCE_ENC=0` 明文），返回 `harFile`；
+  `first-run.mjs` 传 `harDir=<runsBase>/xring-<RUN_ID>/evidence/har`。这补齐了 REP-1 报告取
+  「HTTP 报文」的来源：**此前 X-Ring 的 verified finding 没有报文证据，报告只能降级用 repro 文本**。
+- **深入-会话接力**：cookie jar 从 `replayHttp` 内部提到 `createVerifyRunner` 作用域 —— 原实现每次
+  verify 新建 jar，跨 finding 的会话直接断链，链式验证（先登录再打受保护面）无法通过。现在同一 run
+  内逐 finding 复用（`jar` 可注入；直接调 `replayHttp` 无 jar 时仍回落旧行为）。不同 runner 之间
+  仍隔离（新 run 不继承上一 run 会话，防越界）。
+- **偏锋-步进表达力**：新增 `EXTRACT <name> <dotPath|/regex/>` 变量行 + `{{name}}` 替换（路径与
+  `--data` 均支持）。原实现只认 AUTH 的 Bearer 提取，CSRF token / 资源 id / 非 Bearer 令牌这类
+  非典型多步链无法机械验证。取不到值=链断转 manual（与 AUTH 链同口径，不猜）。
+  `scripts/xring/prompt.md` 同批更新语法说明（否则 worker 不会用）。
+- 测试 `test/xring-b6.test.mjs` 9 例（HAR 3 + 会话 2 + EXTRACT 4）。
+
+**B7 Experience 减重（EXP-1）**：`EXP_REF_TOP_K` 5→3、content 截断 280→120、块自限
+2048→1024、移除「检索依据」诊断行（纯噪声、对 worker 无方向价值）。schema 16 列与
+`buildExperienceRefFiltered`（禁区）零触碰。两个测试文件同步断言。
+
+**B1 仓库瘦身（DOC-1）**
+- 删除 `technique_cards.json` —— 全仓零代码引用，且 `scripts/ops/verify-main.mjs:35` 早已把
+  `technique_cards` 判为 **JUNK**（roadmap R-19 登记项），本批兑现处置。
+- 根目录 `阶段3-实战验收runbook.md`（中文文件名、散落根目录）→ `docs/stage3-acceptance-runbook.md`。
+- 新增 [docs/index.md](docs/index.md)：96 篇文档按六组导航（必读/手册/设计/存储/X-Ring/批次记录/模板），
+  脚本校验「docs 全量覆盖、无未收录」。
+
+**B8 自动化（AUTO-1）**
+- `scripts/ops/mocha-summary.mjs`：从 mocha JSON reporter 机器输出三轨数字（不再人工誊抄）。
+  教训记一笔：被测代码会往 stdout 打印（实测 `▶` 前缀），**管道解析必失败**，故改用
+  `--reporter-option output=<file>` 直写文件 + `--in` 读文件（脚本仍保留宽松截取兜底）。
+- `config/baseline.json`：基线数字的机器真相源；`scripts/ops/gen-state.mjs --check` 校验
+  state.md 是否漂移（`--emit` 打印规范底账块）。不做自动改写 state.md（该节含叙事，机器重写会丢信息）。
+- `.github/workflows/ci.yml`：mocha 拆为 4 片 matrix 并行（148 文件按 `(NR-1)%4` 均衡切片），
+  分片 JSON 作为 artifact 留存；panel/pytest/lint 留在原 `test` job。
+- `.github/workflows/gates.yml`：新增 **manifest 双向一致性**门（`git ls-files` vs 清单条目
+  `comm` 双向差集）—— 原 V-16 只验「清单内文件未被改」，不验「仓内文件漏收进清单」，
+  XR-P2 事故（regen 时 untracked 漏收）正是从这条缝过去的。
+
+**B2 插件规范 + 端口收纳（CFG-1，切片推进）**
+- 新增 `plugin/pentest-dsh/config/resolve.mjs`：端口/端点/数据目录的**唯一缺省出处**，
+  优先级 = 显式 config > `D2D_*` env > `P2P_*` 历史 env > 内置缺省；返回冻结对象、URL 去尾斜杠、
+  port 与 URL 自洽。
+- 已迁移：`scheduler/services.mjs`（graphd/egress 缺省 + egress 端口解析）、`index.js`
+  （`GRAPHD` 与 `cfgEgress` 缺省）。测试 `test/config-resolve.test.mjs` 8 例（优先级/规范化/冻结）。
+- **未迁（须显式授权或后续批）**：`adapter-dsh.mjs:66` 在 do-not-touch 的 egress 强制块内；
+  `scripts/browser/cdp-proxy.mjs` 整体在禁区；面板 `standalone.mjs` 属 d2d-panel 包；
+  剩余 50 余文件的端口字面量按「代码面缺省」逐批迁，测试中的输入向量保留。
+
+**测试**：pytest **466** / mocha **2353 passing + 2 pending + 0 failing** / panel **156/156**。
+**版本**：pentest-dsh 2.0.2→2.0.3。
+
+**本批发现的既有缺口（登记不扩 scope）**：部分测试文件用 `node:test` 的 describe/it
+（如 `test/services.test.mjs`），在 mocha 通道下是 **0 收集的静默空跑**（`node --test` 下 6 例正常）。
+AUTO-1 的分片与原全量命令同样不覆盖它们 —— 属既有口径缺口，需另批决定（统一到 node:test 轨或改写为 mocha）。
