@@ -1,0 +1,21 @@
+{
+  "name": "d2d",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "d2d — 三环并行渗透测试框架(发现环/深度攻击环/创造探索环 并行自主挖掘, dsh 插件形态)",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "test": "node --test plugin/d2d-panel/test/*.test.mjs && cd plugin/pentest-dsh && npm test",
+    "lint": "node scripts/lint.mjs",
+    "e2e": "node scripts/e2e/run.mjs",
+    "e2e:align": "node scripts/e2e/run.mjs --suite align"
+  },
+  "dependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1"
+  }
+}
