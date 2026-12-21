@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // ledger.mjs — E46-M5 台账直出(R-25 §4.5 台账机械化): 四指标全部图上 COUNT/MATCH 聚合,
 // 场验批回报的"四指标"节由本脚本从图直出(设计 N6: 台账机械化——替代人工统计)。
 // 用法: node scripts/xring/ledger.mjs [--asset asset-<host>] [--format json|md]
@@ -17,7 +19,7 @@ const FORMAT = argOf('--format', 'md')
 const ASSET = argOf('--asset', null)
 const dataDir = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
 const hostToken = fs.readFileSync(process.env.P2P_HOST_TOKEN_FILE ?? `${os.homedir()}/.config/d2d/host-token`, 'utf8').trim()
-const graphdUrl = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const graphdUrl = _EP.graphdUrl
 
 const q = async (cy, params = {}) => {
   const r = await fetch(`${graphdUrl}/query`, {

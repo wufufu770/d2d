@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // scripts/xring/cli.mjs — X-Ring 命令面骨架（XR-P0 族 5）
 // start：参数校验+启动确认显示（成本上界原值/货币化）；**本批不 spawn 真 worker（P1）**。
 // status：记录面只读投影。stop：唯一干预例外（写 stop 事件，监控进程消费）。
@@ -178,7 +180,7 @@ if (isDirect) {
       '--target', target, '--scope', scope,
       '--max-hours', String(r.params.maxHours),
       '--record-root', pathX.join(DATA_DIR, 'xring'),
-      '--skip-reset', '--graphd-url', process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766',
+      '--skip-reset', '--graphd-url', _EP.graphdUrl,
     ], { detached: true, stdio: ['ignore', logFd, logFd], env: { ...process.env } })
     child.unref?.()
     console.log(`已拉起 X-Ring 编排(detached pid ${child.pid}) — 记录面 ${pathX.join(DATA_DIR, 'xring')}; 日志 ${logFile}`)

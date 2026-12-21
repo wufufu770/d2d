@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // engagement-run.mjs — W5 多开 runner: 一个进程认领并跑完一个 engagement
 // 由调度器 adoptRequested(忙时)或手工启动: node scripts/engagement-run.mjs --name eng-0906-...
 // 节点 lifecycle: 面板/dsh 写 status='requested'(新建或 frozen→resume) → 本脚本读节点参数
@@ -23,7 +25,7 @@ if (!name) {
   process.exit(2)
 }
 
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 const _tokFile = process.env.P2P_HOST_TOKEN_FILE ?? `${os.homedir()}/.config/d2d/host-token`
 const TOKEN = (() => { try { return fs.readFileSync(_tokFile, 'utf8').trim() } catch { return '' } })()
 

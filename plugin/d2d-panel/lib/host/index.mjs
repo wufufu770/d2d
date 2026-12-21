@@ -1,3 +1,5 @@
+import { resolveEndpoints } from '../../../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // index.mjs — d2d-panel host 半(dsh 插件宿主入口)
 // 路由: ctx.webServer.register({kind:'prefix', path:'/d2d/api'}) — 与 dsh /api 同一道
 // 浏览器信任栅栏(Host loopback/受信 + sec-fetch-site + Origin 同源), 同源零跨域,
@@ -80,7 +82,7 @@ export function isTrustedApiRequest(req, trustedHosts = []) {
 
 export function apply(ctx, config = {}) {
   const log = (...a) => { try { ctx?.log?.(...a) } catch { /* 宿主日志面可选 */ } }
-  const graphdUrl = String(config.graphdUrl ?? process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766')
+  const graphdUrl = String(config.graphdUrl ?? _EP.graphdUrl)
   const query = createGraphdQuery({ graphdUrl, token: readHostToken() })
 
   let cache = null
@@ -584,7 +586,7 @@ export function apply(ctx, config = {}) {
         try { fs.mkdirSync(dataDir, { recursive: true }); fs.closeSync(fs.openSync(logFile, 'a')) } catch { /* 日志文件尽力而为 */ }
         const logFd = fs.openSync(logFile, 'a')
         const args = [script, '--target', target, '--scope', scope, '--max-hours', String(maxHours),
-          '--record-root', `${dataDir}/xring`, '--skip-reset', '--graphd-url', process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766']
+          '--record-root', `${dataDir}/xring`, '--skip-reset', '--graphd-url', _EP.graphdUrl]
         const child = _xringSpawn(process.execPath, args, {
           detached: true, stdio: ['ignore', logFd, logFd],
           env: { ...process.env, P2P_HOST_TOKEN_FILE: process.env.P2P_HOST_TOKEN_FILE ?? `${os.homedir()}/.config/d2d/host-token` },

@@ -28,9 +28,11 @@
   AUTO-1 拆为 **4 片 matrix 并行**（实测 681/574/526/572=2353，与全量基线逐项一致，单命令曾
   逼近 10 分钟门禁）；gates 新增 **manifest 双向一致性**门（补 V-16 只验单向的缝）；
   npm audit 已清零（SEC-1 批逐族消除 qs / MCP client / cross-spawn / undici / zod）
-- 测试基线（**XRN/EXP/DOC/AUTO/CFG 批时点实测**，2026-12-21）：pytest **466** / mocha
-  **2353 passing+2 pending 0 failing**（2336→2353：xring-b6 +9、config-resolve +8）/ panel **156**
-  （`npm test`，无需 D2D 覆盖）。**基线数字的机器真相源已迁至 [config/baseline.json](../config/baseline.json)**，
+- 测试基线（**CFG-1 批时点实测**，2026-12-22）：pytest **466** / mocha
+  **2353 passing+2 pending 0 failing** / panel **156** / node:test 轨 **48**
+  （`npm --prefix plugin/pentest-dsh run test:node`；此前 8 个文件用 node:test 的 describe/it，
+  在 mocha 通道下是 **0 收集静默空跑**，长期是 CI 盲区 —— CFG-1 批恢复该轨）
+  （`npm test`，无需 D2D 覆盖）。**基线数字的机器真相源=[config/baseline.json](../config/baseline.json)**，
   `node scripts/ops/gen-state.mjs --check` 校验本行是否漂移（AUTO-1）
   （口径 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`[CI 同款] / panel `npm test`；
   注：本机 `NODE_OPTIONS` 的 mcp_proxy preload 会劫持 loopback fetch，致 e11a/xring-p4 四例

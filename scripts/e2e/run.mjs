@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // scripts/e2e/run.mjs — d2d 全栈 E2E 驱动(E39-B1-1 入仓化; 原型=E38-E2E /tmp 驱动)
 // 用法: node scripts/e2e/run.mjs [--suite a|b|c|d|align|all] [--base http://127.0.0.1:8899]
 //       [--token <web 登录 token>] [--out coverage/e2e-results.json]
@@ -19,7 +21,7 @@ const SUITE = arg('--suite') ?? 'all'
 const BASE = arg('--base') ?? 'http://127.0.0.1:8899'
 const OUT = arg('--out') ?? 'coverage/e2e-results.json'
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 const INBOX = process.env.D2D_DATA_DIR ? `${process.env.D2D_DATA_DIR}/sources/inbox` : `${os.homedir()}/.d2d-data/sources/inbox`
 
 // ── align 套件(静态, 零栈): host 路由 ↔ client 数据消费 diff ──

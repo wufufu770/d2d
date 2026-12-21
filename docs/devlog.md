@@ -978,3 +978,39 @@ AUTO-1 的分片与原全量命令同样不覆盖它们 —— 属既有口径�
 `D2D_EVIDENCE_ENC=0` 泄漏进了进程 env**（测试污染/顺序依赖，分片把它暴露出来）。
 处置=该文件自置前提，与运行顺序解耦。四片实测合计 2353 passing，与全量逐项一致。
 教训归属：这是「全量单命令」掩盖的隐性顺序依赖，**分片不只是提速，还是隔离性检测器**。
+
+## CFG-1 端口全量收编 + node:test 轨恢复批（2026-12-22，用户全面授权）
+
+**授权范围**：用户明示「授权做，全面授权，持续推进」——本批据此动了两处此前标注须授权的面：
+do-not-touch 的 `adapter-dsh.mjs` egress 强制块、`scripts/browser/cdp-proxy.mjs`、
+以及 scheduler.js 禁区结构守卫的锚点偏移。
+
+**CFG-1 端点单一源（收编完成）**
+- 权威模块上提到仓库根 **`config/endpoints.mjs`** —— 因为同一套端口/数据目录缺省要同时被
+  `plugin/pentest-dsh`、`scripts/**`（CLI 与守护进程）与面板消费；放在插件内会让 scripts
+  反向依赖插件内部路径。`plugin/pentest-dsh/config/resolve.mjs` 保留为**薄再导出**，
+  既有 import 路径与 API 不变（测试零改动）。
+- 机械迁移 **34 文件 / 41 处**（脚本 `/tmp/cfg1_migrate.py` 的规则集，逐条 `node --check` 通过）：
+  `process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'` → `_EP.graphdUrl`；argv 缺省端口串
+  `'8766'` → `String(_EP.graphdPort)`；裸 URL 字面量（8766/18888/8893/8890）→ `_EP.*`；
+  `CDP_PROXY_DEFAULT_PORT` → `String(_EP.cdpProxyPort)`。
+- 代码面剩余字面量从 **99 → 59**，且剩余全部是**注释、用法提示串、以及 approvals/tier-approval
+  的端口正则集**（后者是审批分类词表的一部分，与 do-not-touch 的判定语义同源，刻意保留字面量
+  以免把「判定串」和「连接串」耦在一起）。
+
+**禁区处理（按流程而非绕过）**
+- scheduler.js 顶部注入 2 行 import 使 **[594,642] 结构守卫锚点整体 +2**。处置按守卫自带指引：
+  把 `ZONE_START/ZONE_END` 由 594/642 改为 **596/644**，**GOLDEN 保持不变**
+  （`16909bd7914f2b78` —— 区间内容逐字节未变，只是位置平移；改 GOLDEN 会让完整性凭证失真）。
+- `test/osint-passive.test.mjs` 的源码断言改为**接受两种形态**（`_EP.egressUrl` 或旧字面量），
+  避免测试过度拟合单一实现形态。
+
+**node:test 轨恢复（真正的 CI 盲区，48 例）**
+- 8 个测试文件用 `node:test` 的 `describe/it`（d2d-queries/experience-class/gate-fixes/
+  knowledge-version-credit/lease-epoch/model-source/safe-url/services），在 mocha 通道下
+  **收集 0 例、静默通过** —— 分片批已发现，本批处置。
+- 新增 `plugin/pentest-dsh` 的 `test:node` 脚本（`node --test $(grep -l "from 'node:test'" test/*.test.mjs)`，
+  按文件内容自动发现，不硬编码清单），ci.yml 的 `test` job 增加同名步骤。实测 **48 例全绿**。
+
+**测试**：pytest **466** / mocha **2353 passing + 2 pending + 0 failing** / panel **156** /
+node:test **48**。**版本**：pentest-dsh 2.0.3→2.0.4。

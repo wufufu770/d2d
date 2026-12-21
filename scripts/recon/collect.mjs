@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // collect.mjs — 资产面收集引擎(P1/M2, auto/deep-collect 对标): 公司名/域名 →
 //   Stage0 企业面(company-sweep ICP, --company 时) → Stage1 测绘聚合(mapping 四家, 命中子域
 //   source=mapping 反哺) → Stage2 被动子域(crt.sh 证书透明) → Stage3 字典爆破(自研 dgram 解析
@@ -27,7 +29,7 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > -1 ? String(p
 const has = (k) => process.argv.includes(k)
 const asJson = has('--json')
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 const FP_RULES = process.env.D2D_FP_RULES ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../assets/fingerprints/rules.json')
 const CONCURRENCY = Number(process.env.D2D_RECON_CONCURRENCY ?? 200)
 const BRUTE_BASE_CAP = 3 // company 模式多个候选域时的爆破上限(耗时护栏)

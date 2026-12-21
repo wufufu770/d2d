@@ -1,3 +1,5 @@
+import { resolveEndpoints } from '../../../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // standalone.mjs — loopback 观测服务(host 半)
 // 仅监听 127.0.0.1; Host 头信任栅栏 + CORS 只回显 loopback 来源(better-sidebar
 // /sidebar/api/* 同构防线); 全端点只读 GET + no-store; graphd 不可达 → 503 fail-closed。
@@ -34,7 +36,7 @@ function corsHeaders(req) {
 }
 
 export function startStandalone({
-  graphdUrl = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766',
+  graphdUrl = _EP.graphdUrl,
   port = Number(process.env.P2P_PANEL_PORT ?? 8790),
   token,
   fetchImpl = fetch,

@@ -1,11 +1,12 @@
 {
- "updatedAt": "2026-12-21",
- "batch": "REP/EFF/POOL/XRN/EXP/DOC/AUTO 批",
+ "updatedAt": "2026-12-22",
+ "batch": "CFG-1 端口全量收编 + node:test 轨恢复批",
  "pytest": 466,
  "mocha": {
   "passing": 2353,
   "pending": 2
  },
  "panel": 156,
- "note": "AUTO-1: 本文件是测试基线的机器可读真相源; state.md 的底账节须与之同批对齐, node scripts/ops/gen-state.mjs --check 校验漂移。数字出处=本机实测(pytest tests/ / npx mocha \"test/*.test.mjs\" / panel npm test)与 CI mocha-shard-*.json artifact。"
+ "note": "AUTO-1: 本文件是测试基线的机器可读真相源; state.md 的底账节须与之同批对齐, node scripts/ops/gen-state.mjs --check 校验漂移。数字出处=本机实测(pytest tests/ / npx mocha \"test/*.test.mjs\" / panel npm test)与 CI mocha-shard-*.json artifact。",
+ "nodeTest": 48
 }

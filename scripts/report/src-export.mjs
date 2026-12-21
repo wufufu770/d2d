@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // src-export.mjs — SRC 报告一键导出(G4/G5): findings → 去重指纹 → CVSS → markdown 报告 + 提交台账
 // 用法: node scripts/report/src-export.mjs [--graph 8767] [--min-severity high] [--all-states]
 //   默认只导 gate_status='verified'(W1 状态机接线后未验证候选不进提交清单); --min-severity 过滤; config-advice 单独一节(不作漏洞结论)
@@ -12,7 +14,7 @@ import { gateR } from '../../plugin/pentest-dsh/domain/gates.mjs'
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
 // 缺省参数修复: indexOf('--graph')=-1 时 +1 会取到 argv[0](node 路径) — 旧写法不带参即错位
 const _gi = process.argv.indexOf('--graph')
-const GRAPH = _gi > -1 ? (process.argv[_gi + 1] || '8766') : '8766'
+const GRAPH = _gi > -1 ? (process.argv[_gi + 1] || String(_EP.graphdPort)) : String(_EP.graphdPort)
 const MIN = (() => { const i = process.argv.indexOf('--min-severity'); return i > 0 ? process.argv[i + 1] : 'medium' })()
 const SEV_RANK = { critical: 3, high: 2, medium: 1, low: 0 }
 const SEV_CVSS = { critical: 9.1, high: 7.5, medium: 5.3, low: 3.1, info: 0 }

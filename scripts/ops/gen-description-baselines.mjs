@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // gen-description-baselines.mjs — T3-2-3 description 基线生成(description-audit.mjs 文件头口径的实现)
 // 口径: 传**恒等 defineTool**(记录 def 原样返回)运行时捕获 registerBurpTools/registerJsScanner/
 //   registerFrontierTools/registerBrowserAttackTools 注册的全部工具 def → 工具级/参数级 sha256
@@ -34,7 +36,7 @@ for (const [rel, fnName] of registerPaths) {
   const mod = await import(path.join(REPO, 'plugin/pentest-dsh', rel))
   if (typeof mod[fnName] !== 'function') { console.error(`⚠ ${rel} 无 ${fnName}, 跳过`); continue }
   mod[fnName](fakeTools, identityDefineTool, {
-    graphdUrl: 'http://127.0.0.1:8766',
+    graphdUrl: _EP.graphdUrl,
     resolveEng: async () => null,
     runLog: () => {},
     log: () => {},

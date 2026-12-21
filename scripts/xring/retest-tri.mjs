@@ -1,3 +1,5 @@
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // retest-tri.mjs — 复测结论三态+入图层(E38/1.7.0 P1, reArtex 语义移植)
 // 与既有 retest.mjs(retestFacts 重放执行层, first-run 消费)正交: 本模块只做"结论显式化+入图+工单闭环",
 // 重放执行仍在 retestFacts(verifyRunner)或外部执行器(SRC 平台 payload 显式携带)。
@@ -78,7 +80,7 @@ async function cliMain(argv) {
     process.exit(has('--finding') ? 0 : 2)
   }
   const findingRef = String(arg('--finding'))
-  const graphdUrl = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+  const graphdUrl = _EP.graphdUrl
   const token = readHostToken()
   if (!token && !has('--dry-run')) { console.error('✗ host-token 不可读(~/.config/d2d/host-token) — graphd 写面需要'); process.exit(2) }
   const runId = String(arg('--run-id') ?? `retest-${Date.now().toString(36)}`)

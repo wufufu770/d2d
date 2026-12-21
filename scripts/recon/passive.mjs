@@ -1,3 +1,5 @@
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // passive.mjs — 被动子域源(P1/M2/T3-2-1): 证书透明日志(crt.sh) + Hackertarget 免费层 — 公开只读源, 不碰目标。
 // T3-2-1 网关化: 外部源请求统一走 osintGet — 经 egress 网关(P2P_PROXY_URL, curl --proxy, scope 门/
 //   令牌桶/审计全生效; adapter-dsh.mjs:203-212 worker env 注入同款语义), 网关不可达 → 降级直连 fetch
@@ -16,7 +18,7 @@ export async function osintGet(url, { timeoutMs = 20000, proxy, fetchImpl } = {}
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) }) // 测试注入(mock/直连模拟)
     return { ok: res.ok, status: res.status, text: await res.text(), via: 'mock' }
   }
-  const px = String(proxy ?? process.env.P2P_PROXY_URL ?? 'http://127.0.0.1:18888').trim()
+  const px = String(proxy ?? process.env.P2P_PROXY_URL ?? _EP.egressUrl).trim()
   if (px && !/^(off|none)$/i.test(px)) {
     try {
       const text = await new Promise((resolve, reject) => {

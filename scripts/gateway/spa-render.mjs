@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // spa-render.mjs — E-7 SPA 渲染执行器: CDP 驱动 headless chrome, 提取 JS 渲染后的端点(DOM 链接 + XHR/fetch + WS 握手)
 //                   并可选写入 LadybugDB 图(Endpoint 节点, tech='spa-cdp'/WS 归一后 'websocket'), 补齐 katana 爬不到的渲染后面。
 // 用法: P2P_SPA_PORT=8892 nohup node spa-render.mjs &
@@ -251,7 +253,7 @@ if (isMain) {
         const { url, waitMs, graph, port: gport } = JSON.parse(body || '{}')
         if (!/^https?:\/\//.test(String(url ?? ''))) return send(400, { ok: false, error: 'url required(http/https)' })
         const endpoints = await renderPage(url, waitMs)
-        const written = graph ? writeEndpoints(gport ?? '8766', endpoints) : 0
+        const written = graph ? writeEndpoints(gport ?? String(_EP.graphdPort), endpoints) : 0
         send(200, { ok: true, url, count: endpoints.length, endpoints: endpoints.slice(0, 100), graph_written: written })
       } catch (e) { send(e.message.includes('chrome') ? 503 : 500, { ok: false, error: String(e.message).slice(0, 300) }) }
     })

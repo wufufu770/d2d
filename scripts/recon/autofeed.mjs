@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // autofeed.mjs — #49 OSINT 自动喂送: 指纹命中 → 测绘反查 → 资产回图 的闭环守护。
 // 数据流: 轮询图内 Endpoint.tech / Signal_(asset-finger) 指纹信号 → 找「有高价值指纹但无 OSINT 覆盖
 //   (无 asset-perimeter 信号)」的 host → 按指纹规则生成测绘 DSL(ruleToDsl, domain 用命中它的 scope 条目
@@ -21,7 +23,7 @@ import { providers } from './mapping/quota.mjs'
 import { hostAllowed } from '../../plugin/pentest-dsh/domain/scope.mjs'
 
 export const FEED_WINDOW_MS = 24 * 60 * 60 * 1000 // 每 host 24h 限频
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
 const FP_RULES = process.env.D2D_FP_RULES ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../assets/fingerprints/rules.json')
 const TOKEN_FILE = process.env.P2P_HOST_TOKEN_FILE ?? `${os.homedir()}/.config/d2d/host-token`

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // company-sweep.mjs — 企业风险轴 v1(0906 资产面语义): 公司名/品牌名 → ICP 备案关联域名
 // → 写入 Signal_(type='asset-perimeter') 供人确认后再入 engagement scope(脚本本身不改 scope)。
 // 用法:
@@ -15,7 +17,7 @@ const get = (k) => { const i = args.indexOf(k); return i === -1 ? '' : String(ar
 const company = get('--company') || (process.env.D2D_COMPANY ?? '')
 const doWrite = args.includes('--write')
 const asJson = args.includes('--json')
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 const token = (() => { try { return fs.readFileSync(`${os.homedir()}/.config/d2d/host-token`, 'utf8').trim() } catch { return '' } })()
 
 if (!company) { console.error('用法: company-sweep.mjs --company "公司名" [--write] [--json]'); process.exit(1) }

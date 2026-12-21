@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // graphd-preflight.mjs — graphd 守护自愈预检(P3/M8, Bazel「只杀自己人」/ Gradle「版本隔离」采纳):
 //   ①健康实例且版本匹配 → 复用 ②健康但版本不符(stale 旧实例) → 三重校验全中才接管:
 //      pidfile 记录的 pid 存活 + /proc/<pid>/stat starttime 与记录一致(防 pid 复用) + /health 版本握手
@@ -18,7 +20,7 @@ const REPO = argOf('--repo', process.env.D2D ?? path.resolve(path.dirname(new UR
 const GRAPHD_DIR = path.join(REPO, 'graphd')
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
 const PIDFILE = `${os.homedir()}/.config/d2d/graphd.json`
-const BASE_PORT = parseInt(argOf('--port', process.env.GRAPHD_PORT ?? '8766'), 10)
+const BASE_PORT = parseInt(argOf('--port', process.env.GRAPHD_PORT ?? String(_EP.graphdPort)), 10)
 const MAX_PORT_TRIES = 5
 
 // 版本真源: graphd/app.py 的 VERSION 常量(与 /health 握手比对)

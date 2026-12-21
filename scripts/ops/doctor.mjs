@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // doctor.mjs — d2d 运行环境自检(借鉴 openclaude doctor:runtime)
 // 用法: node scripts/ops/doctor.mjs [--fix]
 // 检查: graphd 健康+生命周期列 / 令牌 / 模型策略+余额探针 / 暂停开关 / 守护单元 / 知识脑包 / 学习队列
@@ -20,7 +22,7 @@ import {
 
 const REPO = process.env.D2D ?? path.resolve(import.meta.dirname ?? '.', '../..')
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
-const GRAPH = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPH = _EP.graphdUrl
 
 export const DOCTOR_ROLES = ['discovery', 'deep', 'creative', 'verify', 'study']
 

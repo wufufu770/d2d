@@ -1,3 +1,5 @@
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // d2d-mcp-server.mjs — T3-2-4 对外只读 MCP server(原生 stdio JSON-RPC 零依赖; MCP 骨架转实质)
 // 选型(审计项 1): 零成本约束下不引入 @modelcontextprotocol/sdk(重依赖) — MCP stdio 传输本质是
 //   换行分隔 JSON-RPC 2.0, 最小面(initialize/tools/list/tools/call)原生实现。
@@ -127,7 +129,7 @@ if (__isMain) {
     process.exit(0)
   }
   const _gi = process.argv.indexOf('--graph')
-  const graphdUrl = `http://127.0.0.1:${_gi > -1 ? (process.argv[_gi + 1] || '8766') : (process.env.P2P_GRAPHD_PORT ?? '8766')}`
+  const graphdUrl = `http://127.0.0.1:${_gi > -1 ? (process.argv[_gi + 1] || String(_EP.graphdPort)) : (process.env.P2P_GRAPHD_PORT ?? String(_EP.graphdPort))}`
   const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\n')
   auditEvent('server-start', { pid: process.pid, graphdUrl })
   let buf = ''

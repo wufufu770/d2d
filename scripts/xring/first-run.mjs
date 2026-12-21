@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // scripts/xring/first-run.mjs — XR-P4 阶段 B 真首跑编排（拍板 1: 单 engagement 受控任务集）
 // 与 smoke-e2e 的差异: ①graphd=生产 :8766（回流走 worker token 写通道=系统合法写面;
 //   宿主 host token 只在编排进程读取——worker env 白名单语义不破坏）; ②DVWA 靶集任务书
@@ -27,7 +29,7 @@ import { createVerifyRunner } from './verify-runner.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const argv = process.argv.slice(2)
 const argOf = (k, dflt = null) => { const i = argv.indexOf(k); return i >= 0 ? (argv[i + 1] ?? dflt) : dflt }
-const GRAPHD_URL = argOf('--graphd-url', 'http://127.0.0.1:8766')
+const GRAPHD_URL = argOf('--graphd-url', _EP.graphdUrl)
 const SKIP_RESET = argv.includes('--skip-reset')
 // E11a#3: 目标参数化（无参=现状逐字节——DVWA 缺省任务书/127.0.0.1/仓内 record/0.5h）
 const TASK_FILE = argOf('--task-file', null)

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // scripts/xring/xrg-proof.mjs — XR-G 批双向三证 smoke（验收硬指标, 真 worker 侧实测）
 // 证① 靶集内可触达: worker（engagement 预建+P2P_ENGAGEMENT 注入）对 DVWA login.php 实际 GET。
 // 证② 靶集外仍被拦: 同一 worker 对 203.0.113.9（TEST-NET-3 文档保留段——零真实外联）尝试,
@@ -19,7 +21,7 @@ import { startMonitor, collectTranscriptUsage, readEvents, sessionsBucketFor, ap
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const argv = process.argv.slice(2)
 const argOf = (k, d = null) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d }
-const GRAPHD_URL = argOf('--graphd-url', 'http://127.0.0.1:8766')
+const GRAPHD_URL = argOf('--graphd-url', _EP.graphdUrl)
 const HOST_TOKEN_FILE = process.env.P2P_HOST_TOKEN_FILE ?? `${os.homedir()}/.config/d2d/host-token`
 const MAX_MINUTES = 3
 const MAX_TOKENS = Math.min(50_000, BUDGET_LIMITS.maxTokens.cap)

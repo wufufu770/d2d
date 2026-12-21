@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // cdp-proxy.mjs — 浏览器 CDP 执行面(P2/M5, web-access 形态采纳 + d2d 安全模型强化):
 //   worker 用既有受控 curl 调本代理的 REST 端点操作浏览器(登录态/JS 渲染/交互), 宿主管进程生命周期。
 // 安全边界(全部在本层强制, 不依赖浏览器/MCP flag — playwright-mcp 官方承认 flag 非安全边界):
@@ -22,10 +24,10 @@ import { execFileSync, spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { buildMatcher } from './scope-match.mjs'
 
-const PORT = parseInt(process.env.P2P_CDP_PROXY_PORT ?? '8893', 10)
+const PORT = parseInt(process.env.P2P_CDP_PROXY_PORT ?? String(_EP.cdpProxyPort), 10)
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
 const ENG = process.env.P2P_CDP_ENG ?? 'default'
-const GRAPHS = (process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766').split(',').map((s) => s.trim()).filter(Boolean)
+const GRAPHS = (_EP.graphdUrl).split(',').map((s) => s.trim()).filter(Boolean)
 const STATIC_ALLOW = new Set((process.env.P2P_PROXY_ALLOW ?? '127.0.0.1,localhost').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
   .concat((process.env.P2P_CDP_ALLOW ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)))
 const EVIDENCE_DIR = `${DATA_DIR}/evidence/cdp`
@@ -138,7 +140,7 @@ export function buildChromeArgs(port) {
     '--disable-quic',
   ]
   const p = String(process.env.P2P_PROXY_URL ?? '').trim()
-  if (!/^(off|none)$/i.test(p)) args.push(`--proxy-server=${p || 'http://127.0.0.1:18888'}`)
+  if (!/^(off|none)$/i.test(p)) args.push(`--proxy-server=${p || _EP.egressUrl}`)
   return args
 }
 

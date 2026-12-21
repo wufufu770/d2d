@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // unfreeze-findings.mjs — issue #88 一次性迁移: 存量 gate_status='frozen' 的 Finding 解冻回验证管线。
 // 策略(issue #88 建议 1+2 组合): 状态机已开 frozen 兼容出口(→candidate/triaged/rejected);
 // 本脚本把 frozen 逐条 transition 到 candidate(actor='migration', reason 记录), 让 auto-triage 重新分诊。
@@ -9,7 +11,7 @@ import os from 'node:os'
 import { execFileSync } from 'node:child_process'
 
 const gi = process.argv.indexOf('--graph')
-const GRAPH = gi > 0 ? process.argv[gi + 1] : '8766'
+const GRAPH = gi > 0 ? process.argv[gi + 1] : String(_EP.graphdPort)
 const APPLY = process.argv.includes('--apply')
 if (!/^\d+$/.test(String(GRAPH ?? ''))) {
   console.error(`--graph 需为数字端口, 收到: ${GRAPH}`)

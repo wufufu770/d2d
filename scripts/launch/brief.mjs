@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // brief.mjs — hunt 式一键假设简报(P3/M7, hunt/strategy-learn 语义): 关键词/技术栈/CWE →
 //   固定 schema 的结构化简报(hypothesis/preconditions/test_plan/negative_controls/evidence_requirements/
 //   matched_strategies/references)。默认零 LLM 依赖 — 知识脑检索 + 卡片拼装; --deep 走可插拔 LLM
@@ -18,7 +20,7 @@ const has = (k) => process.argv.includes(k)
 const idxOf = (k) => { const i = process.argv.indexOf(k); return i > -1 ? String(process.argv[i + 1] ?? '') : '' }
 const target = idxOf('--target')
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 
 if (!keyword) {
   console.error('用法: brief.mjs <keyword|tech|cwe> [--target URL] [--save] [--deep] [--json]')

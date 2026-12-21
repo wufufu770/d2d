@@ -1,3 +1,5 @@
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // burp-export.mjs — T3-2-3 Burp findings 导出(拍板 3: 只做导出格式, 不做实时代理桥)
 // 格式结论(审计项 3): **通用 XML(降级路径)** — Burp 可导入 reporting XML 的公共 schema 形态
 //   (issue/name/severity/host/path/issueDetail 等字段, 社区解析器通用), 本机无 Burp 无法实测
@@ -11,7 +13,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 
 const _gi = process.argv.indexOf('--graph')
-const GRAPH = _gi > -1 ? `http://127.0.0.1:${process.argv[_gi + 1] || '8766'}` : 'http://127.0.0.1:8766'
+const GRAPH = _gi > -1 ? `http://127.0.0.1:${process.argv[_gi + 1] || String(_EP.graphdPort)}` : _EP.graphdUrl
 const oi = process.argv.indexOf('--out')
 const OUT = oi > -1 ? process.argv[oi + 1] : `${os.homedir()}/.d2d-data/export/burp-findings-${Date.now()}.xml`
 const ONLY_VERIFIED = !process.argv.includes('--all')

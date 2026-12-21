@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // stability-view.mjs — 8-4 L1 只读稳定视图(阶段 8 收官批 T4-3-4)
 // 严格只读聚合(零写零控制): 读 DATA_DIR/runs/<eng>/run-log.jsonl 尾部窗口 + graphd /query
 // 只读通道(AgentIdentity 终态/Finding dual_sign 挂起面) —— L2 自适应稳定控制器撞 scheduler
@@ -83,7 +85,7 @@ export function aggregateStability(runlogByEng, agentRows, agentErrN, findingRow
 // ── 读取面(只读: fs.readFileSync + POST /query; token 不回显) ────────────────────
 const GRAPH_PORT = (() => {
   const i = process.argv.indexOf('--graph')
-  return i > -1 ? (process.argv[i + 1] || '8766') : '8766'
+  return i > -1 ? (process.argv[i + 1] || String(_EP.graphdPort)) : String(_EP.graphdPort)
 })()
 const TAIL = (() => {
   const i = process.argv.indexOf('--tail')

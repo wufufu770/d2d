@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveEndpoints } from '../../config/endpoints.mjs'
+const _EP = resolveEndpoints(process.env)
 // mitm-capture.mjs — #44 MITM 拦截面(:8895, 独立进程; D2D_MITM=1 才启用, 防误启动):
 //   ①HTTP 明文全量拦截: 请求/响应头+体落证据(体上限 256KB 截断标记), host 逐个过 scope/denylist
 //     (复用 plugin pentest-dsh domain/scope.mjs 的 hostAllowed + R6.1 denylist 同源口径), 非 scope 403;
@@ -29,7 +31,7 @@ import { ensureCA as _ensureCA, signLeaf as _signLeaf, tlsSrvPort as _tlsSrvPort
 import { createEvidenceSink, keyFromFile } from './evidence-crypto.mjs'
 
 const PORT = parseInt(process.env.D2D_MITM_PORT ?? '8895', 10)
-const GRAPHD = process.env.P2P_GRAPHD ?? 'http://127.0.0.1:8766'
+const GRAPHD = _EP.graphdUrl
 const TOKEN_FILE = process.env.P2P_HOST_TOKEN_FILE ?? `${process.env.HOME}/.config/d2d/host-token`
 const DATA_DIR = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
 const EVID_DIR = process.env.D2D_MITM_EVIDENCE ?? `${DATA_DIR}/evidence/mitm`
