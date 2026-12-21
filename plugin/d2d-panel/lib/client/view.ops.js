@@ -1,20 +1,30 @@
     // ══════════ view.ops.js — d2d:ops tab(运营观测页 · 可交互): 漏斗/缺口/经验库卡 + 模块开关 + 页面装配 ══════════
     // ---- 漏斗卡: 七态条形, 点击聚焦该状态 findings 迷你列表 ----
-    function FunnelCard({ snap }) {
+    // P0 混搭钻取: 底部 severity 行(SevBadge 三通道)点徽标 → findings 页 sev 过滤视图
+    // (navigate 由 OpsView 透传; 侧栏 tab 下 navigate 缺席时徽标仅展示不钻取)。
+    function FunnelCard({ snap, navigate }) {
       const [focus, setFocus] = useState(null)
       const byState = snap.findings.byState
       const states = Object.keys(byState).filter((s) => s !== 'rejected')
     const rows = [...states, 'rejected']
       const max = Math.max(...rows.map((s) => byState[s] ?? 0), 1)
       const focusList = focus ? snap.findings.list.filter((f) => f.state === focus).slice(0, 8) : []
+      const sevCounts = {}
+      for (const f of snap.findings.list ?? []) {
+        const s = String(f.severity ?? 'info').toLowerCase()
+        sevCounts[s] = (sevCounts[s] ?? 0) + 1
+      }
+      const drillSev = (s) => {
+        if (typeof navigate === 'function' && (sevCounts[s] ?? 0) > 0) navigate('findings', { sev: s })
+      }
       return h(Card, { title: '漏斗', icon: 'filter' },
         rows.map((s) => h('button', {
           key: s,
           onClick: () => setFocus(focus === s ? null : s),
           style: { display: 'grid', gridTemplateColumns: 'minmax(56px, 30%) 1fr auto', gap: '6px', alignItems: 'center', border: 'none', background: 'transparent', color: 'inherit', padding: '1px 0', textAlign: 'left', minWidth: 0 },
         },
-          h('span', { ...panel.mono, style: { ...panel.mono.style, opacity: focus && focus !== s ? '.4' : '.75', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, s),
-          h('div', { style: { height: '8px', borderRadius: '4px', background: 'var(--d2d-line)', overflow: 'hidden' } },
+          h('span', { ...panel.mono, style: { ...panel.mono.style, color: focus && focus !== s ? 'var(--d2d-text-lo)' : 'var(--d2d-text-mid)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, s),
+          h('div', { style: { height: '8px', borderRadius: '4px', background: 'var(--d2d-bg-2)', border: '1px solid var(--d2d-line)', overflow: 'hidden' } },
             h('div', { style: { height: '100%', width: `${Math.round(((byState[s] ?? 0) / max) * 100)}%`, borderRadius: '4px', background: s === 'rejected' ? 'var(--d2d-sev-info)' : focus === s ? 'var(--d2d-brand)' : 'var(--d2d-brand)', opacity: focus && focus !== s ? 0.35 : 0.8 } })),
           h('span', { ...panel.mono, style: { ...panel.mono.style, fontWeight: 600 } }, String(byState[s] ?? 0)))),
         focus ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px', borderTop: '1px dashed var(--d2d-line)', paddingTop: '5px' } },
@@ -22,7 +32,13 @@
             h('span', { style: { width: '6px', height: '6px', borderRadius: '50%', background: sevColor(f.severity), flex: '0 0 auto', alignSelf: 'center' } }),
             h('span', { style: { fontSize: '10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, f.title || f.id),
             f.cvss > 0 ? h('span', { ...panel.mono, style: { ...panel.mono.style, color: sevColor(f.severity) } }, f.cvss.toFixed(1)) : null))
-            : h('div', panel.muted(0.4), `${focus} 无记录`)) : null)
+            : h('div', panel.muted(0.4), `${focus} 无记录`)) : null,
+        h('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', borderTop: '1px solid var(--d2d-line)', paddingTop: '8px' } },
+          SEV_ORDER.map((s) => h(SevBadge, {
+            key: s, sev: s, count: sevCounts[s] ?? 0,
+            onClick: (sevCounts[s] ?? 0) > 0 && typeof navigate === 'function' ? () => drillSev(s) : undefined,
+            title: (sevCounts[s] ?? 0) > 0 ? `按 severity ${s} 过滤 — 点击钻取 findings 页` : `severity ${s}(0 条)`,
+          }))))
     }
 
     // ---- 缺口卡: 未覆盖业务链(scheduler 同款口径查询) ----
@@ -34,7 +50,7 @@
             gaps.map((g, i) => h('div', { key: i, style: { display: 'flex', gap: '6px', alignItems: 'baseline', minWidth: 0 } },
               h('span', { style: { width: '6px', height: '6px', borderRadius: '50%', background: 'var(--d2d-warn)', flex: '0 0 auto', alignSelf: 'center' } }),
               h('span', { style: { fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, g || '(无链名)'))))
-          : h('div', panel.muted(0.45), '无未覆盖链'))
+          : h(EmptyState, { title: '无未覆盖链', hint: '业务链全部已有覆盖' }))
     }
 
     // ---- 经验库卡: top ExperienceWeight(prior 权重排序) ----
@@ -48,7 +64,7 @@
               h('span', { ...panel.mono, style: { ...panel.mono.style, color: 'var(--d2d-ring-deep)', fontWeight: 600, flex: '0 0 auto' } }, `w=${x.prior}`),
               h('span', { style: { fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }, title: `${x.pattern} @ ${x.stack}` }, x.pattern || x.id),
               h('span', panel.muted(0.5), `${x.hits}命中/${x.wins}胜`))))
-          : h('div', panel.muted(0.45), '暂无经验卡'))
+          : h(EmptyState, { title: '暂无经验卡', hint: '三环产出后自动入列' }))
     }
 
     function ModuleToggles({ off, toggle }) {
@@ -65,9 +81,9 @@
               title: `${m.label} — 点击显示/隐藏该卡片`,
               onClick: () => toggle(m.key),
               style: { ...panel.chipTone(on ? 'info' : 'neutral').style, borderRadius: '999px',
-                fontFamily: 'var(--dsw-font-mono, monospace)', cursor: 'pointer', flexShrink: 0,
+                fontFamily: 'var(--d2d-font-mono)', cursor: 'pointer', flexShrink: 0,
                 maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis',
-                ...(on ? {} : { opacity: .45, borderStyle: 'dashed' }) },
+                ...(on ? {} : { borderStyle: 'dashed', color: 'var(--d2d-text-lo)' }) },
             }, m.label)
           })))
     }
@@ -144,13 +160,13 @@
         h('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '6px' } }, statusChips),
         h('input', { ...panel.input(), placeholder: '评审理由', value: note, onChange: (ev) => setNote(ev.target.value) }),
         err && !pool ? h('div', panel.muted(0.45), '图服务不可达') : null,
-        !err && pool && !pool.length ? h('div', panel.muted(0.45), '暂无提案') : null,
+        !err && pool && !pool.length ? h(EmptyState, { title: '暂无提案', hint: '前沿提案产生后出现在这里' }) : null,
         (pool ?? []).map(row),
         msg ? h('div', { style: { fontSize: '10px', color: msg.ok ? 'var(--d2d-ok)' : 'var(--d2d-sev-high)', wordBreak: 'break-all' } }, msg.text) : null)
     }
 
     function OpsView(props) {
-      const { visible } = props
+      const { visible, navigate } = props
       const { snap, err, now, refresh } = useSnapshot(visible)
       const { off, toggle } = useModules()
       if (err && !snap) {
@@ -181,7 +197,7 @@
         h(ConversionCard, { snap }), // T2-1-2 转化率卡(只读, 性价比卡之后; 纯展示无交互)
         !off.has('frontier') ? h(FrontierPoolCard, { visible }) : null, // T3-3-2 探索前沿补全(提案池+评审)
         !off.has('workers') ? h(WorkersCard, { snap, now }) : null,
-        !off.has('funnel') ? h(FunnelCard, { snap }) : null,
+        !off.has('funnel') ? h(FunnelCard, { snap, navigate }) : null,
         !off.has('gaps') ? h(GapsCard, { snap }) : null,
         !off.has('exp') ? h(ExperienceCard, { snap }) : null,
         off.has('strategies') || !snap.strategies?.length ? null : h(StrategiesCard, { strategies: snap.strategies }),
@@ -193,6 +209,6 @@
                   h('span', panel.chip(), s.type || '?'),
                   h('span', { ...panel.mono, style: { ...panel.mono.style, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, s.id),
                   h('span', panel.muted(0.5), `w=${s.weight}`))))
-            : h('div', panel.muted(), '无开放信号'))))
+            : h(EmptyState, { title: '无开放信号', hint: '调度信号产生后出现在这里' }))))
     }
 

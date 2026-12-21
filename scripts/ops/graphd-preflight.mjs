@@ -2,7 +2,7 @@
 // graphd-preflight.mjs — graphd 守护自愈预检(P3/M8, Bazel「只杀自己人」/ Gradle「版本隔离」采纳):
 //   ①健康实例且版本匹配 → 复用 ②健康但版本不符(stale 旧实例) → 三重校验全中才接管:
 //      pidfile 记录的 pid 存活 + /proc/<pid>/stat starttime 与记录一致(防 pid 复用) + /health 版本握手
-//      → SIGTERM 优雅停(kuzu WAL, ≤6s) → 重启新实例 ③任一不符 = 外来者 → 不杀, 换端口(8766+n)。
+//      → SIGTERM 优雅停(ladybug WAL, ≤6s) → 重启新实例 ③任一不符 = 外来者 → 不杀, 换端口(8766+n)。
 //   端口空闲 → 直接启动新实例并登记 pidfile。
 // 用法: node scripts/ops/graphd-preflight.mjs --repo /path/to/d2d [--port 8766]
 // 输出(末行, 供 shell eval): GRAPHD_URL=http://127.0.0.1:<port>
@@ -51,7 +51,7 @@ const portBusy = (port) => new Promise((resolve) => {
 })
 
 function terminateOwn(pid) {
-  // 优雅送终: graphd 持 kuzu WAL, 先 SIGTERM 等 ≤6s(与 start-all stop_graceful 同语义), 再 SIGKILL
+  // 优雅送终: graphd 持 ladybug WAL（与 kuzu 同源）, 先 SIGTERM 等 ≤6s(与 start-all stop_graceful 同语义), 再 SIGKILL
   try { process.kill(pid, 'SIGTERM') } catch { return }
   for (let i = 0; i < 12; i++) {
     if (!alive(pid)) return

@@ -37,6 +37,8 @@
   GitHub release 资产单独获取（`liblbug-linux-x86_64.tar.gz`，10,175,879 字节，
   sha256 `f3de0f9be86fffd0919bc7a7f65699d1b099d0a1df7115142fa1606ba83c94c4`），解包后
   以 `LBUG_C_API_LIB_PATH` 指认（或置于 `<包目录>/.cache/lbug-prebuilt/lib/` 约定路径）。
+  （4.1 注记：ladybug 0.21.2 pip wheel 自带 `_lbug` 动态库，本机实测外置 lib 可免；
+  外置路径保留作 wheel 不带 lib 时的回退，本节原文不动。）
   LBD-1 当时的 lib 位于 /tmp 临时目录，随预演产物清理消失——这解释了本批初跑时
   h18 的 RuntimeError 复现形态。
 
@@ -111,6 +113,7 @@ LBD-1 遗留的"切换前依赖上游修复"前提解除；LBD-2（生产切换�
 2. 获取共享库：GitHub release v0.21.2 资产 `liblbug-linux-x86_64.tar.gz`
    （sha256 `f3de0f9b…c94c4`），解包得 `liblbug.so.0.21.2`（附 lbug.h/lbug.hpp）。
 3. 运行环境变量：`P2P_GRAPH_ENGINE=ladybug` + `LBUG_C_API_LIB_PATH=<解包目录>/liblbug.so.0.21.2`。
+   （4.1 注记：wheel 自带 `_lbug` 时 `LBUG_C_API_LIB_PATH` 可免，见 §二注记。）
 4. venv 可与 kuzu 共存安装（不 import 即不加载）；**进程内禁双引擎**由测试侧收编保证。
 5. requirements.txt 注记候选：lib 获取步骤随 LBD-2 前置批入库（本批零生产面不改编译面）。
 

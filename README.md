@@ -9,6 +9,24 @@
 [![gates](https://github.com/wufufu770/d2d/actions/workflows/gates.yml/badge.svg)](https://github.com/wufufu770/d2d/actions/workflows/gates.yml)
 [![dsh-compat](https://github.com/wufufu770/d2d/actions/workflows/dsh-compat.yml/badge.svg)](https://github.com/wufufu770/d2d/actions/workflows/dsh-compat.yml)
 
+## 5 分钟上手
+
+第一次跑通 `/pentest` 只需五步。卡住时先跑预检，它会逐项告诉你缺什么、在哪改、改成什么：
+
+```bash
+node scripts/ops/doctor.mjs   # 安装预检 §8：模型 / key / 前缀一致性，红项按提示改完再启动
+```
+
+1. **装**：`bash install.sh`（装完先别急着启动）。
+2. **查**：`node scripts/ops/doctor.mjs` —— §8 红项逐条改，绿了再往下走。
+3. **填模型**：复制 `config/model-policies.example.json` 到 `~/.d2d-data/config/model-policies.json`，把五角色 `primary`/`backup` 的占位符改成真实模型，例如 `minimax-cn/MiniMax-M3`（`backup` 留空 = 到限暂停 + 通知，不盲换）。
+4. **对前缀**：`~/.dsh/profiles/web/cordis.patch.yml` 与 `headless/cordis.patch.yml` 里的 `provider`/`model` 前缀须与第 3 步一致，且 `apiKeyEnv` 须与你在 dsh web UI Models 页存的凭据引用名逐字一致。
+5. **填 key**：在 `ops/start-all.sh` 里取消注释对应的 `export <apiKeyEnv>=…` 并填入真实 key（勿提交入库），然后 `bash ops/start-all.sh` 启动；浏览器进 `http://127.0.0.1:8899`，输入 `/pentest <授权目标> <scope>`。
+
+> 模型取舍未决：`docs/state.md` 现称五角色 `MiniMax-M3/M2.7`，而 `plugin/pentest-dsh/test/model-source.test.mjs` 的测试锚定值是 `minimax-cn/MiniMax-M3.1-Flash`，两者是不同模型且生产曾明确维持 M3 不切（见 `docs/state.md` 开放项 #28）。清单示例沿用现行说法 M3；最终用哪个模型归 Marie 拍板，拍板后改 `model-policies.json` 一处即生效。
+>
+> **统一错误提示格式**（doctor §8 与本文同源）：`缺：<缺什么> — 改：<文件路径> — 改成：<示例值>`，例如：`缺：角色 deep 的 primary 仍是占位符 — 改：~/.d2d-data/config/model-policies.json — 改成：把 roles.deep.primary 改成 minimax-cn/MiniMax-M3`。
+
 ## 架构
 
 ```
@@ -23,7 +41,7 @@
         │  graphd 图黑板 :8766   │◄───────│ 观测面板    │
         │  Finding/Signal_/     │        │ d2d-panel  │
         │  Hypothesis/Experience│        └────────────┘
-        │  (ladybug/kuzu)       │
+        │  (ladybug)          │
         └───────────┬───────────┘
                     ▼
         ┌───────────────────────┐
@@ -64,7 +82,9 @@ systemctl --user start d2d-graphd
 
 - **写面分级**：worker token 仅结构化写；host-only 裁决面（adjudicate/dual-sign-transition）；经验库 host 收纳。
 - **OPSEC 门族**：scope 门控（engagement 上下文 fail-closed）/危险命令铁律/host-token 读取拦截/状态保护。
+- **授权契约（warning-only 缺省，拍板保持）**：`P2P_AUTH_CONTRACT` 缺省 off——无契约只警告放行（审计 `auth-contract-missing`）；签名无效/过期在任何灰度下恒拒；on 才把"缺失"也变拒；曾见有效契约后文件消失（vanished）放行+持续警告。缺省不改为 fail-closed（拍板）。详见 `docs/auth-contract-runbook.md`。
 - **出口治理**：egress-gateway 强制代理+DNS 解析校验（resolve once/connect validated）+CONNECT 端口 pin+硬黑面（元数据/链路本地/CGNAT）。
+  - **MITM 缺省关闭时的边界**：HTTPS 路径级拦截不生效，仅 host+端口级生效（CONNECT 隧道内路径在 TLS 密文里不可见，path-deny 无法命中）。需路径级管控时开 MITM（`D2D_EGRESS_MITM=1`）并按 `docs/mitm-cert-runbook.md` 安装 CA；网关启动日志会在 MITM 关闭时明示该边界。
 - **worker env 白名单**：host 凭据面双层剥离（进程级 strip+spawn 级 buildWorkerEnv）。
 - **审计链**：audit.log+transition-log+gate-log+run-log 四面 append-only。
 
@@ -76,7 +96,7 @@ systemctl --user start d2d-graphd
 
 ## 引擎与测试
 
-- 图引擎：生产 ladybug（`LBUG_C_API_LIB_PATH` 注入），测试双轨（kuzu 轨+ladybug 轨全量等值）。
+- 图引擎：生产 ladybug（`LBUG_C_API_LIB_PATH` 注入；wheel 自带 _lbug 时可免外置 lib，见 AGENTS.md 注记），测试单轨 ladybug（kuzu 轨随 E39-B1-3 退役移除；历史双轨等值数据点见 docs/state.md LBD-2-pre / docs/wrap2-dual-track.md）。
 - dsh 版本基线：六包+宿主 CLI 统一 0.2.2-rc.1 / dsh-better-sidebar 0.31.1（成对升级纪律，校验入口 `node scripts/ops/verify-dsh-version.mjs`，对应表见 `docs/dsh-sidebar-compat.md`）。
 - 面板形态：dsh workspace 主面板全页（态势/待人工/Findings/可视化/审批/链路/工具/审计/配置/XRing 十签）+ 侧栏快捷 tab（1.6.0 起，superagent panel 同机制）。
 - WorkItems 事件驱动入口：投递箱（`$D2D_DATA_DIR/sources/inbox/*.json`）+ GitHub issues 轮询（`P2P_WORKITEMS_GITHUB=owner/repo`），影子模式缺省开（`P2P_WORKITEM_SHADOW=0` 解除），人工放行在面板「待人工」页；kind=retest 工单放行后自动派发复测（三态 reproducible/fixed/unconfirmable 入图 Verification）。

@@ -1,7 +1,8 @@
     // ══════════ view.main.js — d2d 工作台(1.6.0 Phase C 全页 + E38 DSW 工作台重构) ══════════
     // 形态: dsh workspace 主面板全页 = App Bar(品牌+KPI 带) + 分段控件页签 + 画布容器。
-    // 风格=DeepSeek Harness 设计语言: 全程 --dsw-alias-*/--dsw-font-* 令牌(与 better-sidebar
-    // 同源, grep 实证 top 令牌族), 零硬编码色值(语义色沿用 d2d panel 自有 CSS 变量)。
+    // 风格=DeepSeek Harness 设计语言: 颜色走面板自有深色令牌(--d2d-*, ui.js 钉死,
+    // 不跟随宿主浅色主题; 黑色主题 O-2 修复), 字号/字栈走 --dsw-font-* 回落,
+    // 零硬编码色值(语义色沿用 d2d panel 自有 CSS 变量)。
     // 工作台交互: KPI chip 即导航(点「待人工」跳待人工页)——"只显示需要人的事项"优先原则。
     // B12: hash 路由(#d2d?tab=..&k=v) + 三层分组导航(Operations/Triage & Viz/System 两行)。
 
@@ -20,6 +21,7 @@
       { id: 'chain', label: '链路', comp: ChainView, icon: 'merge', group: 'ops' },
       { id: 'tools', label: '工具', comp: ToolsView, icon: 'terminal', group: 'system' },
       { id: 'audit', label: '审计', comp: AuditView, icon: 'history', group: 'system' },
+      { id: 'flows', label: '流量表', comp: FlowsView, icon: 'chart', group: 'system' },
       { id: 'config', label: '配置', comp: ConfigView, icon: 'sliders', group: 'system' },
       { id: 'xring', label: 'XRing', comp: XRingView, icon: 'cpu', group: 'ops' },
     ]
@@ -56,7 +58,7 @@
         background: on ? 'color-mix(in srgb, var(--d2d-bg-1) 40%, transparent)' : 'transparent', borderRadius: 0,
         color: on ? 'var(--d2d-text-hi)' : 'var(--d2d-text-mid)',
       }),
-      canvas: { flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--dsw-alias-bg-base, transparent)', padding: '10px 14px' },
+      canvas: { flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--d2d-bg-0)', padding: '10px 14px' },
     }
 
     /** KPI 轮询: WorkItems 摘要(待人工+影子)独立 6s 档 — 与页签内 4s 轮询互不牵动。
@@ -97,11 +99,14 @@
       const groupTabs = MAIN_TABS.filter((t) => (t.group ?? 'ops') === activeGroup)
       // E44 清理: wiPending 死变量退役(KPI 分显后待人工/影子分列直读, 合计不再需要)
       // E39-B5-3: KPI 分显细化——待人工(needs_human)与影子(shadowed)分色分显(注意力优先序)
+      // P0 混搭 KPI 钻取(DefectDojo/Metasploit 形态): 每张卡都是导航 —— 点卡跳对应 tab;
+      // Findings 卡的值是已验证数, 钻取即 findings 页 state=verified 过滤视图(条件进 URL,
+      // 过滤栏可清除)。drill.params 缺省 {} = 只切 tab 不带过滤。
       const kpis = [
-        { id: 'ops', label: '在办', val: badges.workers, tone: 'ok', icon: 'cpu' },
-        { id: 'workitems', label: '待人工', val: wi?.needs_human || 0, tone: 'danger', icon: 'usercheck' },
-        { id: 'findings', label: 'Findings', val: badges.verified, tone: 'info', icon: 'shield' },
-        { id: 'approval', label: '审批', val: badges.approvals, tone: 'warn', icon: 'filecheck' },
+        { id: 'ops', label: '在办', val: badges.workers, tone: 'ok', icon: 'cpu', drill: { tab: 'ops' }, hint: '查看态势总览' },
+        { id: 'workitems', label: '待人工', val: wi?.needs_human || 0, tone: 'danger', icon: 'usercheck', drill: { tab: 'workitems' }, hint: '查看待人工队列' },
+        { id: 'findings', label: 'Findings', val: badges.verified, tone: 'info', icon: 'shield', drill: { tab: 'findings', params: { state: 'verified' } }, hint: '查看已验证 findings' },
+        { id: 'approval', label: '审批', val: badges.approvals, tone: 'warn', icon: 'filecheck', drill: { tab: 'approval' }, hint: '查看待审批队列' },
       ]
       // ── E40 修: 渲染尾段显式命名组装(原内联四层嵌套曾因闭合层数错位把 canvas 塞进 nav
       // 包裹层 → nav 被 2500px 画布垂直居中推到页中 + 整页 2722px 溢出被宿主 overflow:hidden
@@ -111,17 +116,20 @@
           h('span', WB.live(badges.workers > 0)),
           h('span', WB.liveCore(badges.workers > 0))),
         PanelIcon({ size: 17 }), 'd2d',
-        h('span', { ...panel.chipTone(badges.workers > 0 ? 'ok' : 'neutral'), style: { ...panel.chipTone(badges.workers > 0 ? 'ok' : 'neutral').style, borderRadius: '999px', fontFamily: 'var(--dsw-font-mono, monospace)', marginLeft: '2px' } },
+        h('span', { ...panel.chipTone(badges.workers > 0 ? 'ok' : 'neutral'), style: { ...panel.chipTone(badges.workers > 0 ? 'ok' : 'neutral').style, borderRadius: '999px', fontFamily: 'var(--d2d-font-mono)', marginLeft: '2px' } },
           badges.workers > 0 ? `LIVE · ${badges.workers} Workers` : 'IDLE'),
-        wiErr ? h('span', { ...panel.chipTone('danger'), title: String(wiErr?.message ?? wiErr).slice(0, 120), style: { ...panel.chipTone('danger').style, borderRadius: '999px', fontFamily: 'var(--dsw-font-mono, monospace)', marginLeft: '2px' } }, 'LINK DOWN') : null)
+        wiErr ? h('span', { ...panel.chipTone('danger'), title: String(wiErr?.message ?? wiErr).slice(0, 120), style: { ...panel.chipTone('danger').style, borderRadius: '999px', fontFamily: 'var(--d2d-font-mono)', marginLeft: '2px' } }, 'LINK DOWN') : null)
       const kpiBand = h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: 0, justifyContent: 'center' } },
         kpis.map((k) => h('button', {
-          key: k.label, style: WB.kpi, onClick: () => navigate(k.id), title: `查看${k.label}`,
+          key: k.label, className: 'd2d-kpi', style: WB.kpi,
+          onClick: () => navigate(k.drill.tab, k.drill.params ?? {}),
+          title: `${k.hint} — 点击钻取`, 'aria-label': `钻取: ${k.hint}`,
         },
-          h('span', WB.kpiIconBox(k.tone), h(TabIcon, { name: k.icon, size: 17 })),
+          h('span', { style: WB.kpiIconBox(k.tone) }, h(TabIcon, { name: k.icon, size: 17 })),
           h('span', { style: { display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' } },
-            h('span', WB.kpiNum(k.tone), k.val == null ? '—' : String(k.val)),
-            h('span', WB.kpiLabel, k.label)))))
+            h('span', { style: WB.kpiNum(k.tone) }, k.val == null ? '—' : String(k.val)),
+            h('span', { style: WB.kpiLabel }, k.label)),
+          h('span', { 'aria-hidden': true, style: { marginLeft: '2px', color: 'var(--d2d-text-lo)', fontSize: '14px', lineHeight: 1 } }, '›'))))
       const rightSide = h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flex: '0 0 auto' } },
         h('a', { href: 'https://github.com/wufufu770/d2d', target: '_blank', rel: 'noreferrer', title: 'GitHub — wufufu770/d2d',
           style: { display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--d2d-text-mid)', textDecoration: 'none', fontSize: '11px', border: '1px solid var(--d2d-line)', borderRadius: '999px', padding: '3px 10px', background: 'var(--d2d-bg-1)' } },
@@ -143,9 +151,9 @@
             const b = badge(t)
             const on = t.id === active
             return h('button', {
-              key: t.id, style: { ...WB.tab(on), flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: '6px' }, onClick: () => navigate(t.id),
+              key: t.id, className: 'd2d-maintab', style: { ...WB.tab(on), flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: '6px' }, onClick: () => navigate(t.id),
             }, h(TabIcon, { name: t.icon, size: 13 }), t.label,
-              b != null && b > 0 ? h('span', { style: { marginLeft: '2px', display: 'inline-flex', minWidth: '15px', height: '15px', padding: '0 3px', borderRadius: '999px', background: 'var(--d2d-danger-bg)', border: '1px solid var(--2d-danger-line)', color: 'var(--d2d-danger)', fontSize: '9px', alignItems: 'center', justifyContent: 'center' } }, b > 99 ? '99+' : b) : null)
+              b != null && b > 0 ? h('span', { style: { marginLeft: '2px', display: 'inline-flex', minWidth: '15px', height: '15px', padding: '0 3px', borderRadius: '999px', background: 'var(--d2d-danger-bg)', border: '1px solid var(--d2d-danger-line)', color: 'var(--d2d-danger)', fontSize: '10px', fontWeight: 700, alignItems: 'center', justifyContent: 'center' } }, b > 99 ? '99+' : b) : null)
           })))
       // 画布: 仅挂激活视图(visible=true 驱动轮询; 未激活不占请求与注意力)。
       // B12: 透传 navigate/routeParams(跨页过滤——桑基节点→findings state 筛选)。
@@ -154,7 +162,7 @@
           h(tab.comp, { visible: true, key: tab.id, navigate, routeParams })))
       return h('div', {
         className: 'd2d-panel d2d-main',
-        style: { display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0, boxSizing: 'border-box', background: 'var(--dsw-alias-bg-layer-1, transparent)', color: 'var(--dsw-alias-label-primary, inherit)', font: 'inherit' },
+        style: { display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0, boxSizing: 'border-box', background: 'var(--d2d-bg-1)', color: 'var(--d2d-text-hi)', fontFamily: 'var(--d2d-font-sans)' },
       },
         Style(),
         appBar,
@@ -179,7 +187,7 @@
     function GraphPageView() {
       return h('div', {
         className: 'd2d-panel d2d-graph',
-        style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, boxSizing: 'border-box', background: 'var(--dsw-alias-bg-layer-1, transparent)', color: 'var(--dsw-alias-label-primary, inherit)', font: 'inherit' },
+        style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, boxSizing: 'border-box', background: 'var(--d2d-bg-1)', color: 'var(--d2d-text-hi)', fontFamily: 'var(--d2d-font-sans)' },
       },
         Style(),
         h('div', { style: WB.bar },

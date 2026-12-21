@@ -7,7 +7,7 @@ mitm TLS 拦截面(#44, `mitm-capture.mjs`, `D2D_MITM_TLS=1`)。命令以缺省�
 
 | 开关 | 默认 | 语义 |
 |---|---|---|
-| `D2D_EGRESS_MITM` | 未启用(CONNECT 直通) | `=1` egress-gateway(:8888) 走解密分支 — 首个解密 CONNECT 懒触发 `startTlsIntercept → ensureCA`(`/health` 不触发) |
+| `D2D_EGRESS_MITM` | 未启用(CONNECT 直通) | `=1` egress-gateway(:18888) 走解密分支 — 首个解密 CONNECT 懒触发 `startTlsIntercept → ensureCA`(`/health` 不触发) |
 | `D2D_MITM` + `D2D_MITM_TLS` | `0`(直通) | mitm-capture(:8895) 先 `D2D_MITM=1` 启面, `D2D_MITM_TLS=1` 才开 TLS 拦截 — 进程启动即 `ensureCA()`(失败回退直通) |
 | `D2D_DATA_DIR` | `~/.d2d-data` | 数据根; CA 目录在其下 `mitm/` |
 | `D2D_MITM_CA_DIR` | `<D2D_DATA_DIR>/mitm` | 仅 mitm-capture 侧的 CA 目录覆盖(tls-intercept 缺省同源; egress 固定用 `dataDir/mitm`, 无独立覆盖) |
@@ -72,10 +72,10 @@ openssl x509 -req -in leaves/<host>.csr -CA ca.crt -CAkey ca.key -CAcreateserial
 
 ```bash
 # 1) 经网关取一次解密面流量, 用网关 CA 校验(200 = 链路与证书都对)
-curl -s --cacert ~/.d2d-data/mitm/ca.crt -x http://127.0.0.1:8888 \
+curl -s --cacert ~/.d2d-data/mitm/ca.crt -x http://127.0.0.1:18888 \
   https://<scope 内域名>/ -w '\n[http %{http_code}]\n'
 # 2) 看 issuer 应为 CN=d2d MITM CA;O=d2d, verify 应为 ok
-curl -sv --cacert ~/.d2d-data/mitm/ca.crt -x http://127.0.0.1:8888 \
+curl -sv --cacert ~/.d2d-data/mitm/ca.crt -x http://127.0.0.1:18888 \
   https://<scope 内域名>/ -o /dev/null 2>&1 | grep -E 'issuer:|SSL certificate verify'
 ```
 

@@ -42,7 +42,7 @@
 | 五角色（discovery/deep/creative 产出 + verify/study 服务） | 角色泳道双色系（产出彩色 / 服务中性） |
 | per-role 模型主备 + 配额感知 failover（model-usage.jsonl） | **fleet 模型矩阵卡** + 配额卡（failover 事件专行） |
 | 75min × 3 attempts + gapHints 回填 | engagement 卡 attempt 段 + **gapHints 卡** |
-| graphd :8766 Kuzu 黑板 / fail-closed / token 防线 | 数据全走 host 半代理；503 时 fail-closed 横幅 |
+| graphd :8766 LadybugDB 黑板 / fail-closed / token 防线 | 数据全走 host 半代理；503 时 fail-closed 横幅 |
 | 零写防御（零图写入 worker 自动重派） | worker 卡「零写防御·待命」徽章 |
 | src-export 报告（verified-only/CVSS/台账/状态轨迹列） | reported/accepted 态抽屉「查看 SRC 报告」动作 |
 
@@ -132,7 +132,7 @@
 - 从 checkpoint 重派僵尸 worker（dsh-chat-recovery fork 模式）
 - ExperienceWeight 编辑（防自刷防线，只读导出走 report.mjs）
 - 多 engagement 历史切换（第一版只跟 active；无 active 时展示最近终态 engagement 供上下文）
-- 力导向拓扑全景图（Kuzu 万级 Endpoint 渲不动；泳道是降维替代）
+- 力导向拓扑全景图（LadybugDB 万级 Endpoint 渲不动；泳道是降维替代）
 
 ## 8. 实施阶段（v1.1 调整）
 

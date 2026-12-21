@@ -15,7 +15,7 @@ KEEP=3
 TOKEN=$(cat "$TOKEN_FILE")
 mkdir -p "$ROOT/backups/storage-archive"
 
-# 前置: DEST 必须不存在(kuzu/LadybugDB EXPORT 要求空目录)
+# 前置: DEST 必须不存在(LadybugDB EXPORT 要求空目录)
 [ -e "$DEST" ] && DEST="${DEST}-$$"
 mkdir -p "$DEST"
 

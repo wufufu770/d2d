@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-d2d 是跑在 dsh（DeepSeek agent 宿主）上的自主渗透测试插件：三环并行（discovery/deep/creative）+ 独立 verify 闭环 + Kuzu 图黑板。本文档描述真实数据流与模块边界（0909 重写）。
+d2d 是跑在 dsh（DeepSeek agent 宿主）上的自主渗透测试插件：三环并行（discovery/deep/creative）+ 独立 verify 闭环 + LadybugDB 图黑板。本文档描述真实数据流与模块边界（0909 重写）。
 
 ## 1. 全景数据流（从 /pentest 到 Finding 落库）
 
@@ -41,7 +41,7 @@ candidate ──auto-triage(去重/链归并/口径拒收)──▶ triaged ─�
 frozen(存量待迁移) / rejected(红线越权永久隔离)
 ```
 
-## 4. graphd schema（Kuzu，127.0.0.1:8766）
+## 4. graphd schema（LadybugDB，127.0.0.1:8766）
 
 节点（HYG-1 对齐 gd/schema.py 权威定义；省略号为非穷举）：Engagement(name/target/scope/auth/status/cancel/leased_by/instances/objective/created_at)、Finding(id/severity/title/repro/evidence_dir/gate_status/eng…)、Signal_(type/weight/status/eng/gate_anchor…)——**无 host 列**（host 形态存于 evidence 散文/端点关联）、Endpoint(url/tech/business_chain/authorized/eng…)——**host/port 为 url 派生量非列**、Hypothesis、ExperienceWeight(id=card:<id>/wins/hits)、Task(kind/eng/status)。
 
@@ -89,7 +89,7 @@ graphd/app.py         图服务(schema/写门/迁移/授权)
 |---|---|---|
 | 主控(建模/派兵/裁决/报告) | scheduler.js(startEngagement/runWorker/applyVerifyResults/writeDigest) | 裁决下沉到 verify 环+双签(执行层不自审) |
 | 侦察层 recon-orchestrator + wmpf-recon | discovery 环: asset-recon/info-recon/**wmpf-recon(小程序/加密,signal_affinity 11 词)**/recon-generalist | asset→info 串行依赖 |
-| 黑板 graph_store.json | Kuzu 图(graphd 写门/denylist/租约) | 图 DB 优于单 JSON |
+| 黑板 graph_store.json | LadybugDB 图(graphd 写门/denylist/租约) | 图 DB 优于单 JSON |
 | 攻击层 exploration→attack | discovery→deep 门控晋级(Gate-D1 基线+deepWake 权重/typeFloor 单源唤醒) | 并行竞速+门控晋级,非锁步串行 |
 | 创造层 deep-dive-hunter[反思] | creative 环(反思唤醒 1/3,耗尽→exhausted) | 并行+反思触发 |
 | 判定层 vuln-judge[confirmed/否决] | verify 环+validator(Gate-V 确定性锚/L0-L1/授权硬门)+双签+auto-triage | 三态+否决要证据 |

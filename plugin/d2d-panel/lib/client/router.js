@@ -88,6 +88,15 @@
         single: true,
         component: (props) => h(XRingView, props),
       }), 'd2d-panel: xring tab')
+
+      // P2-2: 桑基流量表 tab(from→to×count 表格, 不进 viz tab; 与 audit 同源 transition-log 数据, 无 badge 语义)
+      ctx.effect(() => svc.registerTab({
+        id: 'd2d:flows',
+        title: () => 'd2d Flows',
+        order: 69,
+        single: true,
+        component: (props) => h(FlowsView, props),
+      }), 'd2d-panel: flows tab')
     }
 
     exports.apply = apply

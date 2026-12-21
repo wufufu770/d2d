@@ -2,7 +2,7 @@
 // scripts/xring/smoke-e2e.mjs — XR-P1 端到端受控 smoke（真 dsh worker+独立 graphd 测试实例）
 // 拍板 2: 真 worker+微任务（读 workspace 输入→产合法 hypotheses.json+lessons.json）+
 // 预算硬顶 5 分钟/10 万 token; 直调 runner 层（cli 门槛豁免=管道验证非正式运行）。
-// 拍板 4: 生产 :8766 零写——本脚本起独立 graphd 测试实例（tmp kuzu 库, 双 token）。
+// 拍板 4: 生产 :8766 零写——本脚本起独立 graphd 测试实例（tmp ladybug 库, 双 token）。
 // 用法: node scripts/xring/smoke-e2e.mjs [--graphd-url http://…] [--keep]
 //   缺省自起测试实例; --graphd-url 外部实例（已按 tmp 库+token 起好, HOST token 取 env XRP1_HOST_TOKEN）
 import { spawn, execFileSync as execFileSyncSync } from 'node:child_process'

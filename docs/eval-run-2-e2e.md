@@ -73,7 +73,7 @@ ignore 先例）；scheduler 核心/授权契约链/approvals/scripts-browser/sa
 
 1. 起 dsh web 会话（用户环境，装载 pentest-dsh 插件——eng-0928 同款形态）。
 2. DVWA 就绪确认：`docker start dvwa && bash scripts/ops/dvwa-reset.sh`（本批已就绪，重跑无害）。
-3. 四服务确认：graphd :8766 ✓（常驻）/egress :8888/oast :8890/cdp-proxy :8893——
+3. 四服务确认：graphd :8766 ✓（常驻）/egress :18888/oast :8890/cdp-proxy :8893——
    `node scripts/ops/doctor.mjs` 全绿。
 4. 建 eng：会话内按 panel/engagement 流程建 `ev2-dvwa-1`，scope=实验室环回口径（放宽动作
    会话内执行），status='requested'。

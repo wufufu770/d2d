@@ -174,6 +174,9 @@ curl -H "X-Auth: recov1-drill" http://127.0.0.1:8799/health   # 无 schema_degra
   与 staging 导出包同盘）③校验 `sha256sum <staging>/lib/ladybug/liblbug.so.0.21.2` 与
   解包清单一致。缺 lib 时 ladybug 轨任何建库动作抛 RuntimeError（`_lbug_capi.py:186`
   "Could not find lbug C API shared library"——LBD-1b §三实锚）。
+  （4.1 注记：ladybug 0.21.2 pip wheel 自带 `_lbug` 动态库，本机实测外置 lib 可免
+  （2026-11-21：无 `LBUG_C_API_LIB_PATH` 时建库读写全通）；外置路径保留作 wheel
+  不带 lib 时的回退，本节步骤原文不动。）
 
 ### 8.2 切换步骤（停写窗口内，预计 <10 分钟）
 1. **停写窗口**：停止调度环认领（panel 或宿主暂停 engagement）——图写入面停。
@@ -184,7 +187,7 @@ curl -H "X-Auth: recov1-drill" http://127.0.0.1:8799/health   # 无 schema_degra
 5. **配置翻转**：生产 graphd 停止 → 以 `P2P_GRAPH_ENGINE=ladybug P2P_GRAPH=<new_db>
    LBUG_C_API_LIB_PATH=<staging>/lib/ladybug/liblbug.so.0.21.2` 重启（生产启动形态=
    `python3 graphd/app.py` env 前缀注入，env.sh alias 同口径；原 kuzu_db 目录**零写零删除**
-   保留）。
+   保留）。（4.1 注记：wheel 自带 `_lbug` 时 `LBUG_C_API_LIB_PATH` 一项可免，见 §8.1 注记。）
 6. **验证清单**：/health（无 schema_degraded 键）→ 逐表行数比对（对 8.2.2 导出包计数）
    → RECOV-1 三查询 → L1 stability-view 冒烟 → 双签端点只读探针（/write/dual-sign-transition
    对测试 finding 走一转态并审计核对）。

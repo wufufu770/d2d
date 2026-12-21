@@ -21,7 +21,7 @@
 
 ## #44 MITM 拦截面 — `scripts/gateway/mitm-capture.mjs`(:8895)
 
-egress-gateway(:8888) 之后的独立拦截面进程, worker 指向 `http_proxy=http://127.0.0.1:8895` 即接管。
+egress-gateway(:18888) 之后的独立拦截面进程, worker 指向 `http_proxy=http://127.0.0.1:8895` 即接管。
 
 | 开关 | 默认 | 语义 |
 |---|---|---|

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // spa-render.mjs — E-7 SPA 渲染执行器: CDP 驱动 headless chrome, 提取 JS 渲染后的端点(DOM 链接 + XHR/fetch + WS 握手)
-//                   并可选写入 Kuzu 图(Endpoint 节点, tech='spa-cdp'/WS 归一后 'websocket'), 补齐 katana 爬不到的渲染后面。
+//                   并可选写入 LadybugDB 图(Endpoint 节点, tech='spa-cdp'/WS 归一后 'websocket'), 补齐 katana 爬不到的渲染后面。
 // 用法: P2P_SPA_PORT=8892 nohup node spa-render.mjs &
 //   chrome 来源(二选一, 都缺则服务降级 ready=false, /render 返 503):
 //   ①P2P_CDP_URL=http://127.0.0.1:9222  附着已运行的 chrome(--remote-debugging-port=9222)
@@ -198,7 +198,7 @@ async function renderPage(url, waitMs) {
 
 // ---------- 图写入(MERGE 去重, tech=spa-cdp) ----------
 // H15 审计修复: 旧实现把 url/method 字符串拼接进 Cypher, url 的 ' 用 \\' 转义 ——
-// Kuzu/openCypher 标准转义是 '' 双写, 前置反斜杠可被绕过: url 以单个 \ 结尾时(无 ' 可转义,
+// openCypher 标准转义是 '' 双写, 前置反斜杠可被绕过: url 以单个 \ 结尾时(无 ' 可转义,
 // 原样落串)把闭合引号吞成 \' 转义, 字符串边界后移, 后续文本变代码; method 完全未转义。
 // 现改为参数化: Cypher 文本只含 $占位符, 全部外部输入走 graphd /query 原生 params
 // (服务端按字面值绑定, 不再进入语法解析), 注入面归零。导出纯函数供 pytest 对抗用例锁定。

@@ -61,8 +61,11 @@ recon*.py
 # 测试期一次性脚本默认不入库, 放行运维/接管脚本目录
 *.sh
 !scripts/**/*.sh
-!ops/*.sh
 !install.sh
+# 3.4: ops/ 只装生成的启动脚本(start-all.sh 由 install.sh 生成, 运行时读
+# ~/.config/d2d/host-token, 不含 token 字面值)——生成物不入库。!ops/*.sh 例外
+# 已删除: 父目录被忽略后 git 无法再单文件豁免, 留着会误导。
+/ops/
 
 # 测试凭据与靶机证据(绝不入库)
 cookies*.txt

@@ -3,7 +3,7 @@
 浏览器环的两个宿主管控执行面: 侦察提取面 `scripts/gateway/spa-render.mjs`(E-7, CDP 驱动渲染后提取端点)
 与交互治理面 `scripts/browser/cdp-proxy.mjs`(P2/M5, worker 用既有受控 curl 操作浏览器)。安全边界全部
 在本层强制(spawn 参数/请求级拦截/页内注入), **不依赖浏览器或 MCP flag 的自觉**。端口约定: spa-render
-:8892(systemd `d2d-spa`)、cdp-proxy :8893、egress 网关 :8888、graphd :8766; golden 靶场对照见
+:8892(systemd `d2d-spa`)、cdp-proxy :8893、egress 网关 :18888、graphd :8766; golden 靶场对照见
 `tests/golden-targets/baseline.md` 与 `tests/golden-targets/spa-recon-acceptance.md`。
 
 ## ① 底座选型 — 三路径与结论(选 C)
@@ -26,7 +26,7 @@
 WS/WebRTC/QUIC 亦不吃 env 代理):
 
 ```
---proxy-server=http://127.0.0.1:8888   # P2P_PROXY_URL 注入; =off|none 时省略(仅无网关环境调试)
+--proxy-server=http://127.0.0.1:18888   # P2P_PROXY_URL 注入; =off|none 时省略(仅无网关环境调试)
 --disable-quic                          # QUIC 走 UDP 绕代理 → 硬关, 流量收敛回代理通道
 (不发 --proxy-bypass-list)              # bypass 列表默认空
 ```
@@ -34,11 +34,14 @@ WS/WebRTC/QUIC 亦不吃 env 代理):
 - **回环靶场的治理面 = CDP 层 scope 门(实测修正, T2-2b-4 开放项②)**: Chromium 对回环目标
   (127.0.0.1/localhost)即使设 `--proxy-server` 也**默认隐式直连**——不发 `--proxy-bypass-list` 改变的
   只是显式豁免清单, 回环流量本就不经 d2d-egress 网关(强制回环过代理需显式 `<-loopback>`, 会把
-  靶场流量拖进网关且无必要, 不采用)。实测口径(T2-2b-4 SPA 攻击验收, cdp audit.jsonl 17 行证据):
+  靶场流量拖进网关且无必要, 不采用——与 browser-attack-runbook §① 定谳 / §⑤-2 一致)。实测口径(T2-2b-4 SPA 攻击验收, cdp audit.jsonl 17 行证据):
   SPA(:8894)请求仍全部过 `Fetch.requestPaused` scope 门(cdp-proxy.mjs:184-194, 非白名单一律
   AccessDenied)——该门在 CDP 网络层, 与代理无关。准确表述: **scope 门覆盖回环(实测成立),
   egress 网关不经回环(Chromium 默认语义)**。DNS 由代理解析仅对走代理的非回环流量成立;
   回环目标本机解析, 无出网面。(cdp-proxy.mjs:129-131 头注释仍是修正前表述, 勘误归代码属主批)
+- 端口唯一事实源: egress 缺省口 = `scripts/gateway/egress-gateway.mjs:31` 的 `P2P_PROXY_PORT`(缺省 18888);
+  本手册及各 runbook 的端口字面量均为该变量缺省值的引用, 改缺省只改网关一处 + `P2P_PROXY_PORT` env
+  (客户端回落字面量 `http://127.0.0.1:18888` 与之同值, 由 `osint-passive.test.mjs:88` 等断言锁定)。
 - 进程级锁定(单测同款断言): `plugin/pentest-dsh/test/browser-recon.test.mjs` 用 fake chrome 捕获真实
   spawn argv, 锁定"有 `--proxy-server`/`--disable-quic` 且无 bypass"三条。
 - scope 白名单来源: 静态 `P2P_PROXY_ALLOW`(缺省 `127.0.0.1,localhost`)∪ graphd 动态 scope(30s 刷新,

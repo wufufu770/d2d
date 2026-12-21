@@ -680,6 +680,11 @@ export const _mitmServer = () => _mitm?.server ?? null
 const IS_MAIN = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (IS_MAIN) {
   refreshScope(); setInterval(refreshScope, 30_000)
+  // 3.3 MITM 边界提示（只加日志行，不改网关行为）：MITM 关闭时 CONNECT 隧道内路径在
+  // TLS 密文里不可见 → HTTPS 路径级拦截不生效，仅 host+端口级生效；需路径级管控时
+  // 开 MITM（D2D_EGRESS_MITM=1）并按 docs/mitm-cert-runbook.md 安装 CA。
+  if (process.env.D2D_EGRESS_MITM === '1') console.log('[egress-gateway] MITM 已启用：HTTPS 路径级拦截生效（path-deny 命中即 403）')
+  else console.log('[egress-gateway] MITM 未启用：HTTPS 路径级拦截不生效，仅 host+端口级生效；需路径级管控时开 MITM（D2D_EGRESS_MITM=1）+ 装 CA，见 docs/mitm-cert-runbook.md')
   server.listen(PORT, '127.0.0.1', () => console.log(`[egress-gateway] :${PORT} allow=${[...STATIC_ALLOW]} + dynamic scope from ${GRAPHS.join(',')}`))
 }
 

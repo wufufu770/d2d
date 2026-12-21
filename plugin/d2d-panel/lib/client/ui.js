@@ -1,18 +1,66 @@
     // ══════════ ui.js — DSW 令牌样式 / 语义色 / 轮询 hook / 原语 ══════════
     const POLL_MS = 2000
+    // 黑色主题(O-2 结构性修复): 面板强制自有深色令牌, 不再经 var(--dsw-alias-*)
+    // 跟随宿主主题 —— 宿主 dsh web 是浅色时 alias 会解成浅底/深字, 面板
+    // 全站发白、辅助文字对比度只剩 3.5:1。字面量即 DSW zinc 系(spec §0/
+    // DESIGN.md 方向 A: #09090b/#131316/#1b1b1f + 品牌 #4d6bfe), 宿主
+    // 自身浅色主题不受影响(面板根节点以下才消费这些变量)。
+    // 文字三级对比度(实测, WCAG AA 4.5:1): hi 16.9 / mid 7.2 / lo 5.5(底 #131316)。
+    // lo 取 #8b8b93 而非 mockup 的 #6b6b74(后者仅 3.51:1, 小字不可读)。
     const SEMANTIC_CSS = [
       // 语义色(sev 五级/ring 五环)—— FindingCard 色轨/环徽章等语义面专用, B10 不动
       '.d2d-panel{--d2d-sev-critical:#e5484d;--d2d-sev-high:#f0773c;--d2d-sev-medium:#d8a021;--d2d-sev-low:#58a36a;--d2d-sev-info:#8e97a8;',
       '--d2d-ring-discovery:#4d6bfe;--d2d-ring-deep:#9b7bff;--d2d-ring-creative:#f5a623;--d2d-ring-verify:#2fb6a3;--d2d-ring-study:#8e97a8;',
-      // B10-A 形态令牌层: DSW alias 恒首选, zinc 只作 fallback(宿主换主题面板跟随)
-      '--d2d-bg-0:var(--dsw-alias-bg-base,#09090b);--d2d-bg-1:var(--dsw-alias-bg-layer-1,#131316);--d2d-bg-2:var(--dsw-alias-bg-layer-2,#1b1b1f);',
-      '--d2d-text-hi:var(--dsw-alias-label-primary,#f4f4f5);--d2d-text-mid:var(--dsw-alias-label-secondary,#a1a1aa);--d2d-text-lo:var(--dsw-alias-label-tertiary,#6b6b74);',
-      '--d2d-line:var(--dsw-alias-border-l,rgba(63,63,70,.55));--d2d-line-strong:rgba(82,82,91,.75);--d2d-brand:#4d6bfe;',
+      // 形态令牌层: 面板自有深色字面量(见上注); DSW alias 只留字体栈回落, 不再参与颜色
+      '--d2d-bg-0:#09090b;--d2d-bg-1:#131316;--d2d-bg-2:#1b1b1f;',
+      '--d2d-text-hi:#f4f4f5;--d2d-text-mid:#a1a1aa;--d2d-text-lo:#8b8b93;',
+      '--d2d-line:rgba(63,63,70,.55);--d2d-line-strong:rgba(82,82,91,.75);--d2d-brand:#4d6bfe;',
+      // 统一字栈: 中文系统 sans + 等宽 mono(数字 tabular-nums 对齐); 字号四档
+      // 标题 13 / 正文 12 / 辅助 11 / 徽标 10, 行高 1.5/1.6 两档
+      '--d2d-font-sans:var(--dsw-font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);',
+      '--d2d-font-mono:var(--dsw-font-mono,ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace);',
+      '--d2d-fs-title:13px;--d2d-fs-body:12px;--d2d-fs-aux:11px;--d2d-fs-badge:10px;',
+      // P0 混搭: 卡片形态取 B(16px 圆角/20px 内边距/柔和阴影/宽松间距), 密度取 A(12px 正文/mono 数字);
+      // 深色底上的阴影不用 B 的浅色值, 改用黑色柔和阴影(层级靠底色提亮+阴影, 不靠纯黑)。
+      '--d2d-radius-card:16px;--d2d-card-pad:20px;--d2d-gap:12px;',
+      '--d2d-shadow:0 1px 2px rgba(0,0,0,.35),0 4px 16px rgba(0,0,0,.25);',
       // 四状态 tone 对色(bg/line=500 色系分量, 文字=400 色; mockup 对齐)
       '--d2d-ok:#34d399;--d2d-ok-bg:rgba(16,185,129,.1);--d2d-ok-line:rgba(16,185,129,.22);',
-      '--d2d-warn:var(--dsw-alias-state-warn-primary,#fbbf24);--d2d-warn-bg:rgba(245,158,11,.1);--d2d-warn-line:rgba(245,158,11,.22);',
-      '--d2d-danger:var(--dsw-alias-state-error-primary,#fb7185);--d2d-danger-bg:rgba(244,63,94,.1);--d2d-danger-line:rgba(244,63,94,.22);',
+      '--d2d-warn:#fbbf24;--d2d-warn-bg:rgba(245,158,11,.1);--d2d-warn-line:rgba(245,158,11,.22);',
+      '--d2d-danger:#fb7185;--d2d-danger-bg:rgba(244,63,94,.1);--d2d-danger-line:rgba(244,63,94,.22);',
       '--d2d-info:#60a5fa;--d2d-info-bg:rgba(59,130,246,.1);--d2d-info-line:rgba(59,130,246,.22)}',
+      // 黑色主题交互层: 面板内一切可交互面统一 hover/focus/active/选中态;
+      // 动效只用 120/150/200ms 三档(spec §4.8, 字面量零容忍); 全包 reduced-motion。
+      '.d2d-panel{font-family:var(--d2d-font-sans);line-height:1.5}',
+      '.d2d-panel :focus-visible{outline:2px solid var(--d2d-brand);outline-offset:2px}',
+      '.d2d-panel input:focus,.d2d-panel select:focus{border-color:var(--d2d-brand);outline:none}',
+      '.d2d-panel input:focus-visible,.d2d-panel select:focus-visible{outline:2px solid var(--d2d-brand);outline-offset:1px}',
+      '.d2d-btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}',
+      '.d2d-btn:hover:not([disabled]){border-color:var(--d2d-line-strong);background:color-mix(in srgb,var(--d2d-text-hi) 6%,var(--d2d-bg-2));color:var(--d2d-text-hi)}',
+      '.d2d-btn:active:not([disabled]){transform:translateY(1px);filter:brightness(1.15)}',
+      '.d2d-btn[disabled]{opacity:.45;cursor:not-allowed}',
+      '.d2d-card-clickable{transition:border-color .15s ease,box-shadow .15s ease}',
+      '.d2d-card-clickable:hover{border-color:var(--d2d-line-strong);box-shadow:var(--d2d-shadow)}',
+      '.d2d-findcard{transition:background-color .12s ease,border-color .12s ease}',
+      '.d2d-findcard:hover{border-color:var(--d2d-line-strong);background:color-mix(in srgb,var(--d2d-text-hi) 4%,transparent)}',
+      '.d2d-wirow{transition:background-color .12s ease,border-color .12s ease}',
+      '.d2d-wirow:hover{border-color:var(--d2d-line-strong);background:color-mix(in srgb,var(--d2d-text-hi) 4%,transparent)}',
+      '.d2d-maintab{transition:background-color .15s ease,color .15s ease}',
+      '.d2d-maintab:hover{color:var(--d2d-text-hi);background:color-mix(in srgb,var(--d2d-text-hi) 5%,transparent)}',
+      '.d2d-stepchip{transition:border-color .15s ease,background-color .15s ease}',
+      '.d2d-stepchip:hover{border-color:var(--d2d-line-strong)}',
+      '.d2d-chain-node{transition:opacity .12s ease}',
+      '.d2d-chain-node:hover rect{opacity:.3}',
+      '.d2d-chain-node:focus-visible{outline:2px solid var(--d2d-brand);outline-offset:1px}',
+      '.d2d-chain-node:focus-visible rect{stroke-width:2}',
+      '.d2d-chain-tlgroup{transition:background-color .12s ease}',
+      '.d2d-chain-tlgroup:hover{background:color-mix(in srgb,var(--d2d-text-hi) 5%,transparent)}',
+      '.d2d-chain-tlrow{transition:background-color .12s ease}',
+      '.d2d-chain-tlrow:hover{background:color-mix(in srgb,var(--d2d-text-hi) 4%,transparent)}',
+      // 空态: 居中引导(虚线框+标题+提示), 不再是一行裸灰字
+      '.d2d-empty{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1px dashed var(--d2d-line);border-radius:8px;padding:16px 12px;background:color-mix(in srgb,var(--d2d-bg-2) 45%,transparent)}',
+      '.d2d-empty-title{font-size:var(--d2d-fs-body);font-weight:600;color:var(--d2d-text-mid);line-height:1.5}',
+      '.d2d-empty-hint{font-size:var(--d2d-fs-aux);color:var(--d2d-text-lo);line-height:1.6}',
       // B10 行为类(内联 style 写不了 :hover —— hover/focus 态收敛此处; 白系透明=mockup 风格)
       '.d2d-formrow{transition:border-color .15s ease,background-color .15s ease,transform .15s ease}',
       '.d2d-formrow:hover{border-color:color-mix(in srgb,var(--d2d-text-hi) 16%,transparent);background:color-mix(in srgb,var(--d2d-text-hi) 3.5%,transparent)}',
@@ -20,10 +68,22 @@
       '.d2d-iconbtn:hover{opacity:1;background:color-mix(in srgb,var(--d2d-text-hi) 8%,transparent)}',
       '.d2d-iconbtn[disabled]{opacity:.35;cursor:default}',
       '.d2d-tablerow{transition:background-color .12s ease;cursor:pointer}',
-      '.d2d-tablerow:hover{background:color-mix(in srgb,var(--d2d-bg-1) 50%,transparent)}',
-      '.d2d-codeid{font-family:var(--dsw-font-mono,monospace);font-size:10px;background:var(--d2d-bg-2);border:1px solid var(--d2d-line);border-radius:4px;padding:1px 5px;cursor:copy;display:inline-flex;align-items:center;gap:4px}',
+      '.d2d-tablerow:hover{background:color-mix(in srgb,var(--d2d-text-hi) 6%,transparent)}',
+      '.d2d-rows>.d2d-tablerow:nth-child(even){background:color-mix(in srgb,var(--d2d-text-hi) 3%,transparent)}',
+      '.d2d-rows>.d2d-tablerow:nth-child(even):hover{background:color-mix(in srgb,var(--d2d-text-hi) 6%,transparent)}',
+      '.d2d-codeid{font-family:var(--d2d-font-mono);font-size:10px;background:var(--d2d-bg-2);border:1px solid var(--d2d-line);border-radius:4px;padding:1px 5px;cursor:copy;display:inline-flex;align-items:center;gap:4px}',
       '.d2d-codeid:hover{border-color:color-mix(in srgb,var(--d2d-text-hi) 16%,transparent);color:var(--d2d-ok)}',
       '.d2d-pill:hover{filter:brightness(1.25)}',
+      // P0 混搭行为类: KPI 钻取卡 hover/键盘焦点态 + 过滤芯片 hover/按下态(内联 style 写不了 :hover/伪类)
+      '.d2d-kpi{transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}',
+      '.d2d-kpi:hover{border-color:var(--d2d-line-strong);box-shadow:var(--d2d-shadow)}',
+      '.d2d-kpi:active{transform:translateY(1px)}',
+      '.d2d-kpi:focus-visible{outline:2px solid var(--d2d-brand);outline-offset:2px}',
+      '.d2d-filterchip{transition:border-color .15s ease,background-color .15s ease,filter .15s ease}',
+      '.d2d-filterchip:hover{border-color:var(--d2d-line-strong)}',
+      '.d2d-filterchip:active{transform:translateY(1px)}',
+      '.d2d-filterchip[aria-pressed="true"]{border-color:var(--d2d-brand);background:color-mix(in srgb,var(--d2d-brand) 12%,transparent)}',
+      '.d2d-sevbadge:hover{filter:brightness(1.25)}',
       // B10 面板内滚动条(mockup 风格; 作用域限 .d2d-panel 后代不污染宿主)
       '.d2d-panel ::-webkit-scrollbar,.d2d-panel::-webkit-scrollbar{width:6px;height:6px}',
       '.d2d-panel ::-webkit-scrollbar-track,.d2d-panel::-webkit-scrollbar-track{background:transparent}',
@@ -39,6 +99,9 @@
       '.d2d-dot-running{animation:d2d-pulse 2s ease-in-out infinite}',
       '.d2d-ping{animation:d2d-ping 1.6s cubic-bezier(0,0,.2,1) infinite}',
       '.d2d-skel{animation:d2d-shimmer 1.6s ease-in-out infinite}}',
+      // 减动效: 脉冲/shimmer/进出场/过渡全停(与 no-preference 门配对, spec §4.8)
+      '@media (prefers-reduced-motion: reduce){',
+      '.d2d-panel *{transition:none!important;animation:none!important}}',
     ].join('\n')
 
     const sevColor = (s) => `var(--d2d-sev-${String(s || 'info').toLowerCase()}, var(--d2d-sev-info))`
@@ -48,17 +111,21 @@
       root: {
         className: 'd2d-panel',
         style: {
-          background: 'var(--dsw-alias-bg-layer-1, transparent)', // 接入指南 §12.1: 面板表面唯一正确令牌
-          color: 'inherit', font: 'inherit', padding: '12px 14px',
-          display: 'flex', flexDirection: 'column', gap: '10px',
+          background: 'var(--d2d-bg-1)', // 黑色主题: 面板自有深底, 不跟随宿主浅色
+          color: 'var(--d2d-text-hi)', fontFamily: 'var(--d2d-font-sans)', fontSize: '12px', // P0 混搭密度取 A: 12px 正文
+          padding: '12px 14px',
+          display: 'flex', flexDirection: 'column', gap: 'var(--d2d-gap)', // P0 混搭间距取 B: 宽松 12px
           overflowY: 'auto', height: '100%', boxSizing: 'border-box', minWidth: 0,
         },
       },
-      card: { style: { border: '1px solid color-mix(in srgb, var(--d2d-text-hi) 8%, transparent)', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0,
-        background: 'color-mix(in srgb, var(--d2d-bg-1) 65%, transparent)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } },
-      cardTitle: { style: { fontSize: '12px', fontWeight: 500, opacity: '.8', margin: 0 } },
-      mono: { style: { fontFamily: 'var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)', fontSize: '11px' } },
-      muted: (o = 0.65) => ({ style: { opacity: String(o), fontSize: '11px' } }),
+      card: { style: { border: '1px solid color-mix(in srgb, var(--d2d-text-hi) 8%, transparent)', borderRadius: 'var(--d2d-radius-card)', padding: 'var(--d2d-card-pad)', display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0,
+        background: 'color-mix(in srgb, var(--d2d-bg-1) 65%, transparent)', boxShadow: 'var(--d2d-shadow)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } },
+      // 卡头: 13px/600/高对比(旧 12px/500/opacity .8 在深底上糊)
+      cardTitle: { style: { fontSize: 'var(--d2d-fs-title)', fontWeight: 600, color: 'var(--d2d-text-hi)', margin: 0 } },
+      mono: { style: { fontFamily: 'var(--d2d-font-mono)', fontSize: '11px', fontVariantNumeric: 'tabular-nums' } },
+      // 辅助文字: 实色分级(旧 opacity .4/.45 叠在已暗的 lo 色上对比度只剩 ~2:1);
+      // o>=0.6 → mid(#a1a1aa 7.2:1), 否则 lo(#8b8b93 5.5:1), 字号一律 11px
+      muted: (o = 0.65) => ({ style: { color: o >= 0.6 ? 'var(--d2d-text-mid)' : 'var(--d2d-text-lo)', fontSize: '11px' } }),
       chip: (extra = {}) => ({ style: { display: 'inline-flex', alignItems: 'center', gap: '4px', border: '1px solid var(--d2d-line)', borderRadius: '5px', padding: '1px 6px', fontSize: '11px', whiteSpace: 'nowrap', ...extra } }),
       // B10-A 五态半透明 badge(ok/warn/danger/info/neutral)——bg@10%+line@22% 对色
       chipTone: (tone, extra = {}) => {
@@ -67,12 +134,43 @@
           danger: ['--d2d-danger-bg', '--d2d-danger-line', '--d2d-danger'],
           info: ['--d2d-info-bg', '--d2d-info-line', '--d2d-info'] }[tone]
           ?? ['--d2d-bg-2', '--d2d-line', '--d2d-text-mid']
-        return { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', background: `var(${t[0]})`, border: `1px solid var(${t[1]})`, color: `var(${t[2]})`, borderRadius: '5px', padding: '1px 7px', fontSize: '11px', whiteSpace: 'nowrap', ...extra } }
+        return { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', background: `var(${t[0]})`, border: `1px solid var(${t[1]})`, color: `var(${t[2]})`, borderRadius: '5px', padding: '1px 7px', fontSize: '11px', fontWeight: 600, lineHeight: 1.6, whiteSpace: 'nowrap', ...extra } }
       },
       dot: (color, pulse) => ({ className: pulse ? 'd2d-dot-running' : undefined, style: { width: '7px', height: '7px', borderRadius: '50%', background: color, flex: '0 0 auto' } }),
-      btn: (extra = {}) => ({ style: { fontSize: '11px', border: '1px solid var(--d2d-line)', borderRadius: '6px', padding: '3px 10px', background: 'var(--d2d-bg-2)', color: 'var(--d2d-text-mid)', whiteSpace: 'nowrap', ...extra } }),
+      btn: (extra = {}) => ({ className: 'd2d-btn', style: { fontSize: '11px', fontWeight: 500, border: '1px solid var(--d2d-line)', borderRadius: '6px', padding: '3px 10px', background: 'var(--d2d-bg-2)', color: 'var(--d2d-text-hi)', whiteSpace: 'nowrap', ...extra } }),
       input: (extra = {}) => ({ style: { fontSize: '11px', border: '1px solid var(--d2d-line)', borderRadius: '6px', padding: '3px 8px', background: 'var(--d2d-bg-2)', color: 'var(--d2d-text-hi)', minWidth: 0, ...extra } }),
       rail: (color) => ({ style: { width: '3px', borderRadius: '2px', background: color, flex: '0 0 auto', alignSelf: 'stretch' } }),
+    }
+
+    // P0 混搭 severity 徽标(三通道编码: 圆点 + 文字 + 边框色, 不单靠颜色; 卡片左轨 3px
+    // 边条是第一通道, 见 FindingCard)。黑色主题: 着色底(12% 混色)+55% 边+600 字重,
+    // 不再是透明底细字(浅底上发飘的根因); 可点击形态 = 过滤芯片(role=button + aria-pressed,
+    // 键盘 Enter/空格触发, 与 .d2d-filterchip 行为类配对; class 一律 d2d- 前缀)。
+    const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info']
+    function SevBadge({ sev, count, onClick, active, small, title }) {
+      const s = String(sev || 'info').toLowerCase()
+      const color = sevColor(s)
+      const label = count == null ? s : `${s} ${count}`
+      const clickable = typeof onClick === 'function'
+      return h('span', {
+        className: 'd2d-sevbadge' + (clickable ? ' d2d-filterchip' : ''),
+        ...(clickable ? {
+          role: 'button', tabIndex: 0, 'aria-pressed': active ? 'true' : 'false',
+          onClick,
+          onKeyDown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onClick() } },
+        } : {}),
+        title: title ?? `severity ${s}`,
+        style: {
+          display: 'inline-flex', alignItems: 'center', gap: '5px',
+          fontSize: small ? '9px' : '11px', fontWeight: 600, lineHeight: 1.6, whiteSpace: 'nowrap',
+          border: `1px solid ${active ? 'var(--d2d-brand)' : `color-mix(in srgb, ${color} 55%, transparent)`}`,
+          borderRadius: '5px', padding: small ? '0 5px' : '1px 7px',
+          color, background: active ? 'color-mix(in srgb, var(--d2d-brand) 12%, transparent)' : `color-mix(in srgb, ${color} 12%, transparent)`,
+          cursor: clickable ? 'pointer' : 'default',
+        },
+      },
+        h('span', { 'aria-hidden': true, style: { width: small ? '6px' : '7px', height: small ? '6px' : '7px', borderRadius: '50%', background: color, flex: '0 0 auto' } }),
+        label)
     }
 
     function Style() { return h('style', null, SEMANTIC_CSS) }
@@ -80,6 +178,7 @@
     function Card({ title, children, extra, onClick, highlight, icon }) {
       return h('div', {
         ...panel.card,
+        className: onClick ? 'd2d-card-clickable' : undefined,
         onClick,
         style: { ...panel.card.style, ...(onClick ? { cursor: 'pointer' } : {}), ...(highlight ? { borderColor: 'var(--d2d-brand)' } : {}) },
       },
@@ -150,19 +249,26 @@
       return { off, toggle }
     }
 
+    // 空态(共享): 居中虚线框 + 标题 + 提示, 替代各页一行裸灰字; title 必填, hint 可空。
+    function EmptyState({ title, hint }) {
+      return h('div', { className: 'd2d-empty' },
+        h('div', { className: 'd2d-empty-title' }, title ?? '暂无数据'),
+        hint ? h('div', { className: 'd2d-empty-hint' }, hint) : null)
+    }
+
     function Skeleton({ rows = 4 }) {
       return h('div', panel.root, Style(),
         h('div', panel.card,
           Array.from({ length: rows }, (_, i) =>
-            h('div', { key: i, className: 'd2d-skel', style: { height: '14px', borderRadius: '4px', background: 'var(--d2d-line)' } }))))
+            h('div', { key: i, className: 'd2d-skel', style: { height: '14px', borderRadius: '4px', background: 'var(--d2d-bg-2)' } }))))
     }
 
-    function FailClosedBanner({ err, onRetry }) {
+    function FailClosedBanner({ err, onRetry, title }) {
       return h('div', panel.root, Style(),
         h('div', { ...panel.card, style: { ...panel.card.style, borderColor: 'var(--d2d-sev-high)' } },
-          h('div', { style: { fontSize: '12px', fontWeight: 600 } }, '图服务不可达'),
-          h('div', { ...panel.mono, style: { ...panel.mono.style, opacity: '.55', wordBreak: 'break-all' } }, String(err?.message ?? err)),
-          h('button', { onClick: onRetry, style: { alignSelf: 'flex-start', marginTop: '2px' } }, '重试')))
+          h('div', { style: { fontSize: 'var(--d2d-fs-title)', fontWeight: 600 } }, title ?? '图服务不可达'),
+          h('div', { ...panel.mono, style: { ...panel.mono.style, color: 'var(--d2d-text-mid)', wordBreak: 'break-all' } }, String(err?.message ?? err)),
+          h('button', { ...panel.btn({ borderColor: 'var(--d2d-brand)', color: 'var(--d2d-brand)', alignSelf: 'flex-start', marginTop: '2px' }), onClick: onRetry }, '重试')))
     }
 
     // ── B10 内联图标(lucide 路径数据内联, 零依赖纪律; 与 PanelIcon 同壳) ──
@@ -258,4 +364,287 @@
       const s = String(m ?? '')
       const slash = s.indexOf('/')
       return slash >= 0 ? s.slice(slash + 1) : s
+    }
+
+    // ── P1 toast 与确认弹窗(共享 helper, ui.js 尾部追加; P0 token 块不动) ──
+    // toast 形态: {id, kind:'ok'|'info'|'warn'|'danger', text, actionLabel?, timeoutMs?}
+    // onAction/onExpire 由调用方随 toast 携带(闭包存在 toast 对象上, 不进 state 序列化):
+    //   actionLabel 在位时 ToastItem 只倒计时不自动消失 — 点动作先 onAction 再 dismiss,
+    //   卸载清 timer 保证 onExpire 不再触发(批量驳回"5 秒内撤销"就靠这一条)。
+    //   无 actionLabel 的 toast 超时只 onExpire(缺省= dismiss)。
+    function useToasts() {
+      const [toasts, setToasts] = useState([])
+      const pushToast = useCallback((t) => {
+        const id = `toast-${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffff).toString(16)}`
+        const toast = { id, kind: t.kind ?? 'info', text: String(t.text ?? ''), actionLabel: t.actionLabel ?? null, onAction: t.onAction ?? null, onExpire: t.onExpire ?? null, timeoutMs: t.timeoutMs ?? 5000 }
+        setToasts((prev) => [...prev.slice(-2), toast])
+        return id
+      }, [])
+      const dismissToast = useCallback((id) => setToasts((prev) => prev.filter((t) => t.id !== id)), [])
+      return { toasts, pushToast, dismissToast }
+    }
+    function ToastItem({ toast, onDismiss, onAction, onExpire }) {
+      useEffect(() => {
+        const timer = setTimeout(() => { if (typeof onExpire === 'function') onExpire(toast); else onDismiss(toast.id) }, toast.timeoutMs ?? 5000)
+        return () => clearTimeout(timer)
+      }, [toast.id])
+      const tone = { ok: 'ok', info: 'info', warn: 'warn', danger: 'danger' }[toast.kind] ?? 'info'
+      return h('div', { role: 'status', style: { display: 'flex', gap: '8px', alignItems: 'center', background: 'var(--d2d-bg-1)', border: '1px solid var(--d2d-line)', borderRadius: '8px', padding: '8px 10px', boxShadow: 'var(--d2d-shadow)', minWidth: 0 } },
+        h('span', panel.chipTone(tone, { flex: '0 0 auto' }), toast.kind === 'ok' ? '✓' : toast.kind === 'danger' ? '!' : toast.kind === 'warn' ? '!' : 'i'),
+        h('span', { style: { flex: 1, minWidth: 0, fontSize: '11px', lineHeight: 1.5, wordBreak: 'break-word' } }, toast.text),
+        toast.actionLabel ? h('button', { ...panel.btn({ borderColor: 'var(--d2d-brand)', color: 'var(--d2d-brand)' }), onClick: () => { if (typeof onAction === 'function') onAction(toast); onDismiss(toast.id) } }, toast.actionLabel) : null,
+        h('button', { className: 'd2d-iconbtn', 'aria-label': '关闭提示', onClick: () => onDismiss(toast.id), style: { flex: '0 0 auto', border: 'none', background: 'transparent', color: 'var(--d2d-text-mid)', fontSize: '13px', lineHeight: 1, padding: '2px 4px' } }, '×'))
+    }
+    function ToastStack({ toasts, onDismiss, onAction, onExpire }) {
+      if (!toasts?.length) return null
+      return h('div', { className: 'd2d-toaststack', style: { position: 'fixed', right: '12px', bottom: '12px', zIndex: 60, display: 'flex', flexDirection: 'column', gap: '6px', width: 'min(360px, calc(100vw - 24px))' } },
+        toasts.map((t) => h(ToastItem, { key: t.id, toast: t, onDismiss, onAction, onExpire })))
+    }
+    // 确认弹窗: 不可逆操作(批量驳回/单条驳回/标误报)的二次确认。Esc 与遮罩点击=取消。
+    function ConfirmModal({ open, title, body, confirmLabel, cancelLabel, danger, busy, onConfirm, onCancel }) {
+      useEffect(() => {
+        if (!open) return undefined
+        const onKey = (ev) => { if (ev.key === 'Escape') onCancel() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [open, onCancel])
+      if (!open) return null
+      return h('div', { style: { position: 'fixed', inset: '0', zIndex: 70, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'd2d-fade-in .18s ease' }, onClick: onCancel },
+        h('div', { role: 'alertdialog', 'aria-modal': true, 'aria-label': title ?? '请确认', onClick: (ev) => ev.stopPropagation(),
+          style: { width: '380px', maxWidth: '92vw', background: 'var(--d2d-bg-0)', border: `1px solid ${danger ? 'var(--d2d-danger)' : 'var(--d2d-line)'}`, borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', boxSizing: 'border-box' } },
+          h('div', { style: { fontSize: '13px', fontWeight: 600 } }, title ?? '请确认'),
+          body ? h('div', { style: { fontSize: '12px', lineHeight: 1.6, color: 'var(--d2d-text-mid)', wordBreak: 'break-word' } }, body) : null,
+          h('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end' } },
+            h('button', { ...panel.btn(), disabled: busy, onClick: onCancel }, cancelLabel ?? '取消'),
+            h('button', { ...panel.btn({ borderColor: danger ? 'var(--d2d-danger)' : 'var(--d2d-brand)', color: danger ? 'var(--d2d-danger)' : 'var(--d2d-brand)' }), disabled: busy, onClick: onConfirm }, confirmLabel ?? '确认'))))
+    }
+
+    // ── P2-3/P3 共享 helper: 保存视图 / 列选择 / 键盘导航 ──
+    // 约定: 新 localStorage key 一律 d2d- 前缀; 新 class 一律 d2d- 前缀;
+    // 动效只用 120/150/200ms 三档(本节零新增动效); 各视图复用本节组件, 不自造第二套。
+    // P0 token 块与 P1 toast/ConfirmModal 不动, 本节只追加在 ui.js 尾部。
+    const SAVED_VIEWS_KEY = 'd2d-saved-views'
+    const SAVED_VIEWS_MAX = 50
+    const D2D_FOCUS_CSS = '.d2d-focusable:focus-visible{outline:2px solid var(--d2d-brand);outline-offset:2px}'
+    function FocusStyle() { return h('style', null, D2D_FOCUS_CSS) }
+
+    /** localStorage 取用 seam: 显式 store 优先(单测注入), 否则全局 localStorage, 缺失则 null。
+     *  typeof 守卫 — vm 探针/无 localStorage 环境下引用不抛 ReferenceError。 */
+    function d2dStore(store) {
+      if (store) return store
+      try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null }
+    }
+
+    // ── 保存视图: 视图 = {name, tab, params} 命名保存的 hash 参数组合, 跨 tab 恢复靠 navigate ──
+    function isSavedView(v) {
+      return !!v && typeof v.name === 'string' && v.name.trim() !== '' && typeof v.tab === 'string' && v.tab !== ''
+        && !!v.params && typeof v.params === 'object' && !Array.isArray(v.params)
+        && Object.values(v.params).every((x) => typeof x === 'string')
+    }
+    function parseSavedViews(raw) {
+      try {
+        const arr = JSON.parse(raw ?? '[]')
+        if (!Array.isArray(arr)) return []
+        return arr.filter(isSavedView).map((v) => ({ name: v.name.trim(), tab: v.tab, params: { ...v.params } }))
+      } catch { return [] }
+    }
+    function readSavedViews(store) {
+      const s = d2dStore(store)
+      if (!s) return []
+      try { return parseSavedViews(s.getItem(SAVED_VIEWS_KEY)) } catch { return [] }
+    }
+    function writeSavedViews(store, views) {
+      const s = d2dStore(store)
+      if (!s) return false
+      try { s.setItem(SAVED_VIEWS_KEY, JSON.stringify((views ?? []).filter(isSavedView).slice(0, SAVED_VIEWS_MAX))); return true } catch { return false }
+    }
+    /** useSavedViews(scope): scope=当前 tab 名; views=全量, scopedViews=本 tab 的;
+     *  saveView(name, tab, params) 同名同 tab 覆盖, deleteView(name, tab) 按名删。 */
+    function useSavedViews(scope) {
+      const [views, setViews] = useState(() => readSavedViews())
+      const saveView = useCallback((name, tab, params) => {
+        const view = { name: String(name ?? '').trim(), tab, params: { ...(params ?? {}) } }
+        if (!isSavedView(view)) return false
+        const next = [...views.filter((v) => !(v.tab === tab && v.name === view.name)), view].slice(0, SAVED_VIEWS_MAX)
+        if (!writeSavedViews(null, next)) return false
+        setViews(next)
+        return true
+      }, [views])
+      const deleteView = useCallback((name, tab) => {
+        const next = views.filter((v) => !(v.tab === tab && v.name === name))
+        if (next.length === views.length) return false
+        if (!writeSavedViews(null, next)) return false
+        setViews(next)
+        return true
+      }, [views])
+      return { views, scopedViews: views.filter((v) => v.tab === scope), saveView, deleteView }
+    }
+    /** 保存视图栏(共享组件): 命名保存当前筛选 + 本 tab 预设 chips(点=应用, ×=删除) +
+     *  其他 tab 预设(点=跨 tab 跳转, 由调用方 onApply 落 navigate)。 */
+    function SavedViewsBar({ scope, views, onSave, onApply, onDelete }) {
+      const [name, setName] = useState('')
+      const [msg, setMsg] = useState(null)
+      const all = views ?? []
+      const scoped = all.filter((v) => v.tab === scope)
+      const others = all.filter((v) => v.tab !== scope)
+      const save = () => {
+        const clean = String(name ?? '').trim()
+        if (!clean) { setMsg('先给视图起个名字'); return }
+        if (onSave?.(clean) === false) { setMsg('保存失败：localStorage 不可用'); return }
+        setName('')
+        setMsg(`已保存「${clean}」`)
+      }
+      const chip = (v, cross) => h('span', { key: `${v.tab}:${v.name}`, style: { display: 'inline-flex', alignItems: 'center', gap: '2px' } },
+        h('button', {
+          ...panel.btn(cross ? {} : { borderColor: 'var(--d2d-brand)', color: 'var(--d2d-brand)' }),
+          title: cross ? `跳到 ${v.tab} 页并应用该视图` : `应用视图「${v.name}」`,
+          onClick: () => onApply?.(v),
+        }, cross ? `${v.tab} · ${v.name}` : v.name),
+        h('button', {
+          'aria-label': `删除视图 ${v.name}`,
+          title: `删除视图「${v.name}」`,
+          onClick: () => { if (onDelete?.(v.name, v.tab) === false) setMsg(`删除「${v.name}」失败`); else setMsg(null) },
+          style: { border: 'none', background: 'transparent', color: 'var(--d2d-text-lo)', fontSize: '12px', lineHeight: 1, padding: '2px 3px', cursor: 'pointer' },
+        }, '×'))
+      return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } },
+        h('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } },
+          h('input', {
+            ...panel.input({ flex: '1 1 140px' }),
+            placeholder: '视图名，如：高危待验', value: name, 'aria-label': '保存视图名称',
+            onChange: (ev) => { setName(ev.target.value); setMsg(null) },
+            onKeyDown: (ev) => { if (ev.key === 'Enter') save() },
+          }),
+          h('button', { ...panel.btn({ borderColor: 'var(--d2d-brand)', color: 'var(--d2d-brand)' }), onClick: save }, '保存视图')),
+        scoped.length || others.length
+          ? h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' } },
+            scoped.length ? h('span', panel.muted(0.5), '已保存：') : null,
+            scoped.map((v) => chip(v, false)),
+            others.length ? h('span', panel.muted(0.5), '其他页：') : null,
+            others.map((v) => chip(v, true)))
+          : h('div', panel.muted(0.4), '暂无保存的视图：把当前筛选起个名字存下来，下次一点即达'),
+        msg ? h('div', panel.muted(0.65), msg) : null)
+    }
+
+    // ── 列选择: 列定义 {key, label, width, defaultVisible}; 偏好 key `d2d-cols-<view>` ──
+    function columnPrefsKey(viewKey) { return `d2d-cols-${viewKey}` }
+    function isColumnVisible(col, prefs) {
+      if (prefs && Object.prototype.hasOwnProperty.call(prefs, col.key)) return !!prefs[col.key]
+      return !!col.defaultVisible
+    }
+    function parseColumnPrefs(raw, columns) {
+      let obj = {}
+      try { obj = JSON.parse(raw ?? '{}') ?? {} } catch { obj = {} }
+      const prefs = {}
+      for (const c of columns ?? []) prefs[c.key] = typeof obj[c.key] === 'boolean' ? obj[c.key] : !!c.defaultVisible
+      return prefs
+    }
+    function visibleColumns(columns, prefs) { return (columns ?? []).filter((c) => isColumnVisible(c, prefs)) }
+    function buildGridTemplate(columns, prefs) { return visibleColumns(columns, prefs).map((c) => c.width).join(' ') }
+    /** toggleColumnPref: 纯函数; 隐藏最后一列可见列时原样返回(全隐至少保留一列)。 */
+    function toggleColumnPref(prefs, columns, key) {
+      const col = (columns ?? []).find((c) => c.key === key)
+      if (!col) return prefs
+      if (isColumnVisible(col, prefs) && visibleColumns(columns, prefs).length <= 1) return prefs
+      return { ...(prefs ?? {}), [key]: !isColumnVisible(col, prefs) }
+    }
+    function readColumnPrefs(store, viewKey, columns) {
+      const s = d2dStore(store)
+      if (!s) return parseColumnPrefs(null, columns)
+      try { return parseColumnPrefs(s.getItem(columnPrefsKey(viewKey)), columns) } catch { return parseColumnPrefs(null, columns) }
+    }
+    function writeColumnPrefs(store, viewKey, prefs) {
+      const s = d2dStore(store)
+      if (!s) return false
+      try { s.setItem(columnPrefsKey(viewKey), JSON.stringify(prefs ?? {})); return true } catch { return false }
+    }
+    /** useColumnPrefs(viewKey, columns): {prefs, visible, toggle, reset, gridTemplate};
+     *  toggle 撞「最后一列」守卫时返回 false 且不写存储。 */
+    function useColumnPrefs(viewKey, columns) {
+      const [prefs, setPrefs] = useState(() => readColumnPrefs(null, viewKey, columns))
+      const visible = visibleColumns(columns, prefs)
+      const toggle = useCallback((key) => {
+        const next = toggleColumnPref(prefs, columns, key)
+        if (next === prefs) return false
+        writeColumnPrefs(null, viewKey, next)
+        setPrefs(next)
+        return true
+      }, [viewKey, prefs])
+      const reset = useCallback(() => {
+        const next = parseColumnPrefs(null, columns)
+        writeColumnPrefs(null, viewKey, next)
+        setPrefs(next)
+      }, [viewKey])
+      return { prefs, visible, toggle, reset, gridTemplate: buildGridTemplate(columns, prefs) }
+    }
+    /** 列选择器(共享组件): 每列一枚 aria-pressed 开关 + 重置; 与搜索/kind chips/limit 共存。 */
+    function ColumnPicker({ columns, prefs, onToggle, onReset }) {
+      return h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' } },
+        h('span', panel.muted(0.5), '列：'),
+        (columns ?? []).map((c) => h('button', {
+          key: c.key,
+          'aria-pressed': isColumnVisible(c, prefs) ? 'true' : 'false',
+          title: isColumnVisible(c, prefs) ? `隐藏 ${c.label} 列` : `显示 ${c.label} 列`,
+          onClick: () => onToggle?.(c.key),
+          ...panel.btn(isColumnVisible(c, prefs) ? { borderColor: 'var(--d2d-brand)', color: 'var(--d2d-text-hi)' } : {}),
+          className: 'd2d-filterchip d2d-btn', // 置于 spread 之后: panel.btn 自带 d2d-btn, 不可覆盖 filterchip
+        }, `${isColumnVisible(c, prefs) ? '✓ ' : ''}${c.label}`)),
+        h('button', { ...panel.btn(), onClick: () => onReset?.() }, '重置列'))
+    }
+
+    // ── 键盘导航: j/k 移动、Enter 开、Esc 关(关走既有 DetailSheet 的 Esc, 不另起) ──
+    // scoped: 处理函数只挂在面板内行/卡上, 且输入框/修饰键下不接管(j/k 不劫持宿主输入)。
+    function isEditableTarget(t) {
+      if (!t) return false
+      const tag = String(t.tagName ?? '').toUpperCase()
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+      return !!t.isContentEditable
+    }
+    function panelKeyAllowed(ev) {
+      if (!ev || ev.metaKey || ev.ctrlKey || ev.altKey) return false
+      if (isEditableTarget(ev.target)) return false
+      return true
+    }
+    /** rovingTargetIndex: j/↓ 下移、k/↑ 上移、Home/End 两端; 越界钳位; 无关按键 null。 */
+    function rovingTargetIndex(key, index, count) {
+      if (!count || count <= 0) return null
+      if (key === 'j' || key === 'ArrowDown') return Math.min(index + 1, count - 1)
+      if (key === 'k' || key === 'ArrowUp') return Math.max(index - 1, 0)
+      if (key === 'Home') return 0
+      if (key === 'End') return count - 1
+      return null
+    }
+    function focusRovingSibling(currentTarget, nextIndex) {
+      try {
+        const list = currentTarget?.closest?.('[data-d2d-navlist]')
+        const nodes = list?.querySelectorAll?.('[data-d2d-nav]')
+        const el = nodes?.[nextIndex]
+        if (el && typeof el.focus === 'function') { el.focus(); return true }
+      } catch { /* 降级: 找不到可聚焦节点时仅不移动焦点, 不抛错 */ }
+      return false
+    }
+    /** handleRovingKey(ev, {index, count, onOpen}): Enter/空格开详情, j/k 移焦点; 命中返回 true。 */
+    function handleRovingKey(ev, { index, count, onOpen }) {
+      if (!panelKeyAllowed(ev)) return false
+      const key = ev.key
+      if (key === 'Enter' || key === ' ') {
+        if (typeof onOpen === 'function') { ev.preventDefault?.(); onOpen(); return true }
+        return false
+      }
+      const next = rovingTargetIndex(key, index, count)
+      if (next == null || next === index) return false
+      ev.preventDefault?.()
+      focusRovingSibling(ev.currentTarget ?? ev.target, next)
+      return true
+    }
+    /** useRovingNav(count, onOpen): 列表 roving tabindex(焦点行 0, 其余 -1); Enter 开第 i 行。 */
+    function useRovingNav(count, onOpen) {
+      const [active, setActive] = useState(0)
+      const safeActive = Math.max(0, Math.min(active, Math.max((count ?? 1) - 1, 0)))
+      const rowProps = useCallback((i) => ({
+        tabIndex: i === safeActive ? 0 : -1,
+        'data-d2d-nav': true,
+        onFocus: () => setActive(i),
+        onKeyDown: (ev) => handleRovingKey(ev, { index: i, count, onOpen: () => onOpen?.(i) }),
+      }), [safeActive, count, onOpen])
+      return { activeIndex: safeActive, setActiveIndex: setActive, rowProps }
     }

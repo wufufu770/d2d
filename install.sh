@@ -9,6 +9,16 @@ REPO_DIR="${1:-$(pwd)}"
 [ -f "$REPO_DIR/graphd/app.py" ] || { echo "✗ $REPO_DIR 不是 d2d 仓库根目录(缺 graphd/app.py)"; exit 1; }
 REPO_DIR="$(cd "$REPO_DIR" && pwd)"
 
+# 1.2: /tmp 磁盘预检 — onnxruntime-node 解包需大临时空间; /tmp 常为 512M tmpfs,
+#      写爆即安装失败(首次安装直接原因)。不足 2G 时改道 $HOME 下临时目录, 不阻断安装。
+_TMP_AVAIL_KB="$(df -k --output=avail /tmp 2>/dev/null | tail -1 | tr -d ' ')"
+if [ -n "$_TMP_AVAIL_KB" ] && [ "$_TMP_AVAIL_KB" -lt 2097152 ]; then
+  mkdir -p "$HOME/.d2d-data/tmp" "$HOME/.npm"
+  export TMPDIR="$HOME/.d2d-data/tmp"
+  export npm_config_cache="$HOME/.npm"
+  printf '  \033[33m!\033[0m /tmp 可用仅 %sMB(<2G) — 临时目录改道 TMPDIR=%s, npm cache=%s/.npm\n' "$((_TMP_AVAIL_KB / 1024))" "$TMPDIR" "$HOME"
+fi
+
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 D2D_DATA_DIR="${D2D_DATA_DIR:-$HOME/.d2d-data}"
 D2D_HOST_TOKEN="${D2D_HOST_TOKEN:-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
@@ -50,12 +60,12 @@ else
   warn "补丁未生效 — 不影响安装, 首次派发前重跑上述命令即可"
 fi
 
-step "安装 kuzu(图数据库, graphd 依赖)"
-if python3 -c "import kuzu" 2>/dev/null; then
-  ok "kuzu 已装: $(python3 -c 'import kuzu, importlib.metadata as m; print(m.version("kuzu"))' 2>/dev/null || echo '?')"
+step "安装 LadybugDB(图数据库, graphd 依赖)"
+if python3 -c "import ladybug" 2>/dev/null; then
+  ok "ladybug 已装: $(python3 -c 'import ladybug, importlib.metadata as m; print(m.version("ladybug"))' 2>/dev/null || echo '?')"
 else
-  pip install "kuzu==0.11.3" --quiet
-  ok "kuzu 0.11.3 已安装"
+  pip install "ladybug==0.21.2" --quiet
+  ok "ladybug 0.21.2 已安装"
 fi
 
 # ---------- 1. 数据目录与令牌 ----------
@@ -309,14 +319,15 @@ cat > "$REPO_DIR/ops/start-all.sh" <<EOF
 set -euo pipefail
 export DSH_HOME="\${DSH_HOME:-$DSH_HOME}"
 export D2D_DATA_DIR="\${D2D_DATA_DIR:-$D2D_DATA_DIR}"
-export P2P_HOST_TOKEN="\${P2P_HOST_TOKEN:-\$(cat $HOME/.config/d2d/host-token)}"
+# 3.4: host-token 只运行时读 ~/.config/d2d/host-token, 永不写字面值进本文件。
+export P2P_HOST_TOKEN="\${P2P_HOST_TOKEN:-\$(cat "\${HOME}/.config/d2d/host-token")}"
 export P2P_GRAPHD="http://127.0.0.1:$GRAPHD_PORT"
 
 # ↓↓↓ 按需注入你的模型 API key(与 cordis.patch.yml 的 apiKeyEnv 对应)
 # export PROVIDER_A_API_KEY=sk-...
 # export PROVIDER_B_API_KEY=sk-...
 
-# #14: 优雅停止 — graphd 持 kuzu WAL, kill -9 会丢未 checkpoint 的提交(实证全图数据丢失)。
+# #14: 优雅停止 — graphd 持 ladybug WAL（与 kuzu 同源机制）, kill -9 会丢未 checkpoint 的提交(实证全图数据丢失)。
 #      先 SIGTERM 等退出(≤5s), 仍存活才 SIGKILL 兜底。
 stop_graceful() {
   pkill -TERM -f "\$1" 2>/dev/null || true
@@ -370,6 +381,15 @@ echo "dsh web → http://127.0.0.1:$WEB_PORT (pid \$!)"
 echo "打开浏览器 → 右侧边栏 'd2d' / 'd2d Findings' 两个 tab 即面板"
 EOF
 chmod +x "$REPO_DIR/ops/start-all.sh"
+# 3.4 生成后自检 — start-all.sh 绝不得含 token 字面值(只允许运行时读文件):
+# 若 heredoc 改动误把 $D2D_HOST_TOKEN 展开进去, 安装即失败、不落盘。
+# 开放项: 已生成的旧 start-all.sh 与正在用的 live token 不在此处轮换 — 下次服务
+# 重启时轮换 token 并删除旧文件(服务此刻正在跑, 绝不动 live 文件)。
+if [ -n "$D2D_HOST_TOKEN" ] && grep -qF "$D2D_HOST_TOKEN" "$REPO_DIR/ops/start-all.sh"; then
+  echo "✗ ops/start-all.sh 含 token 字面值(生成逻辑错误) — 已删除, 不落盘" >&2
+  rm -f "$REPO_DIR/ops/start-all.sh"
+  exit 1
+fi
 ok "ops/start-all.sh(记得填 API key)"
 
 # ---------- 6.5 systemd 用户单元(推荐: 开机自启/与会话解耦/审计与代理随单元环境常驻) ----------
@@ -415,10 +435,62 @@ fi
 
 # ---------- 7. 完整性 ----------
 step "完整性校验"
-if (cd "$REPO_DIR" && sha256sum -c manifest.sha256 --quiet 2>/dev/null); then
+if (cd "$REPO_DIR" && sha256sum -c manifest.sha256 --status 2>/dev/null); then
   ok "manifest.sha256 校验通过"
 else
-  warn "manifest 校验失败 — 发布快照与磁盘不一致(本地改过代码/装过依赖属正常), 不影响使用"
+  # 1.3 fail-closed: 校验失败即退出安装，不再 warn 继续。
+  # 两种文案的判定方法（逐文件比对 git HEAD）：
+  #   - 清单过期：失败文件与 git HEAD 一致（git diff 与 git diff --cached 均静默）
+  #     → 是 manifest 条目落后于已提交内容，需 regen manifest（本次安装不 regen，
+  #     由协调员统一做）。
+  #   - 文件被改：失败文件偏离 HEAD（被改/被删/未入库）→ 工作树被动过，安装停止。
+  #   regen 口径：git -c core.quotePath=false ls-files（去 manifest 自身）全量哈希，
+  #   末尾 # 开头 node_modules 钉版本段原样保留。
+  #   无 .git（docker 构建上下文 .dockerignore 排除 .git，或非 git 检出）或无 git
+  #   时无法区分，报通用文案，同样退出 1。
+  _manifest_stale=""
+  _manifest_modified=""
+  _manifest_failed="$(cd "$REPO_DIR" && sha256sum -c manifest.sha256 2>&1 | grep -E ': FAILED( open or read)?$' | sed -E 's/: FAILED( open or read)?$//' || true)"
+  if git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 && [ -n "$_manifest_failed" ]; then
+    while IFS= read -r _mf; do
+      [ -n "$_mf" ] || continue
+      if git -C "$REPO_DIR" ls-files --error-unmatch -- "$_mf" >/dev/null 2>&1 \
+        && git -C "$REPO_DIR" diff --quiet -- "$_mf" \
+        && git -C "$REPO_DIR" diff --cached --quiet -- "$_mf"; then
+        _manifest_stale="$_manifest_stale$_mf
+"
+      else
+        _manifest_modified="$_manifest_modified$_mf
+"
+      fi
+    done <<< "$_manifest_failed"
+  fi
+  if [ -n "$_manifest_stale" ] && [ -z "$_manifest_modified" ]; then
+    echo "✗ manifest 校验失败 — 清单过期：以下文件与 git HEAD 一致，但 manifest 条目哈希漂移（manifest 未随提交更新），安装已停止："
+    printf '%s' "$_manifest_stale" | sed 's/^/    /'
+    echo "  处理：重新生成 manifest 后重试（regen 口径：git -c core.quotePath=false ls-files，去 manifest 自身，全量哈希，末尾 # 开头 node_modules 钉版本段原样保留）"
+    exit 1
+  elif [ -n "$_manifest_modified" ] && [ -z "$_manifest_stale" ]; then
+    echo "✗ manifest 校验失败 — 文件被改：以下文件偏离 git HEAD（被修改/删除/未入库），安装已停止："
+    printf '%s' "$_manifest_modified" | sed 's/^/    /'
+    echo "  处理：git status / git diff 核对改动；确认无篡改后从干净检出重装，或更新 manifest 后重试"
+    exit 1
+  elif [ -n "$_manifest_stale" ] || [ -n "$_manifest_modified" ]; then
+    echo "✗ manifest 校验失败 — 混合：清单过期与文件被改并存，安装已停止："
+    if [ -n "$_manifest_stale" ]; then
+      echo "  清单过期（与 HEAD 一致，manifest 条目漂移）："
+      printf '%s' "$_manifest_stale" | sed 's/^/    /'
+    fi
+    if [ -n "$_manifest_modified" ]; then
+      echo "  文件被改（偏离 HEAD）："
+      printf '%s' "$_manifest_modified" | sed 's/^/    /'
+    fi
+    echo "  处理：先核对文件被改项，确认无篡改后重新生成 manifest 再重试"
+    exit 1
+  else
+    echo "✗ manifest 校验失败 — 安装已停止（无法分类：无 .git 或无失败文件清单；docker 构建上下文默认排除 .git。核对 manifest.sha256 与工作树后重试）"
+    exit 1
+  fi
 fi
 
 printf '\n\033[1;32m✓ 安装完成\033[0m\n\n'

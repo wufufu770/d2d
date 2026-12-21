@@ -92,8 +92,13 @@ def log_transition(entry) -> bool:
         path = _transition_log_path()
         parent = os.path.dirname(path)
         if parent:
-            # 目录 0700(创建时 mode; umask 只可能收紧不会放宽) — audit.py:40 同款
+            # 目录 0700 — audit.py 同款: makedirs mode 管不到 setgid 继承(setgid 父目录下
+            # 新建子目录实测 02700); 显式 chmod 定型, 失败不阻断写入(见 audit.py 注释)。
             os.makedirs(parent, 0o700, exist_ok=True)
+            try:
+                os.chmod(parent, 0o700)
+            except OSError:
+                pass
         line = json.dumps(rec, ensure_ascii=False) + "\n"
         with _lock:
             _rotate_if_needed(path)  # HYG-1: 上限轮转(失败静默, 见 helper 注释)

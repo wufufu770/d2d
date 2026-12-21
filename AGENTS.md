@@ -139,6 +139,8 @@ mocha 通道瞬断（-1）按先例手动实锚 + CI 全量最终裁决。
    ② **观察期内 graphd 查询面代码变更批，push 前本地双轨全量**（缺省 kuzu+ladybug 各
    pytest 414，合计约 3 分钟；ladybug 轨要件=系统 python user 层 `ladybug==0.21.2`+
    `LBUG_C_API_LIB_PATH=$HOME/lib/ladybug/liblbug.so.0.21.2`）。
+   （4.1 注记：ladybug 0.21.2 pip wheel 自带 `_lbug` 动态库，本机实测外置 lib 可免；
+   外置路径保留作 wheel 不带 lib 时的回退。）
    缺省引擎翻转+kuzu 退役复评=观察期满 clean 后另批（WRAP-4 或 micro-batch）。
 16. **证据与清单的提交态一致性（XR-P2 双教训固化，2026-10-06 生效）**：
    ① **实录/smoke 类证据必须出自已提交代码**——或标注来源版本 SHA 且在提交后复跑覆盖

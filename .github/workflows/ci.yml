@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           # HYG-1: python 3.11→3.12 对齐 gates.yml 轨(单一来源); 依赖改 -r requirements.txt
-          # (kuzu==0.11.3+pytest==9.1.1 钉版 — 弃"pip install kuzu pytest"未钉形态)
+          # (ladybug==0.21.2+pytest==9.1.1 钉版 — 弃"pip install kuzu pytest"未钉形态)
           python-version: '3.12'
       - name: 插件测试(pentest-dsh)
         # XR-P0: 前置根依赖安装 —— xring 测试三级上跳 import scripts/xring/validate.mjs,

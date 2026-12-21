@@ -28,7 +28,7 @@
 - [ ] `node scripts/ops/doctor.mjs` 全绿（代理可达/证书包/放宽开关污染/NO_PROXY 保护区）。
 - [ ] 模型额度：对主用模型发一次最小请求确认可用；记录剩余额度（供应商控制台截图）。
 - [ ] 成本三档选定（README 成本预算表）：默认 🟢 日常档（maxAgents 3 / deepParallel 2 / P2P_MAX_STEPS 45）；确认 env 与档位一致。
-- [ ] egress-gateway :8888 / OAST :8890 / graphd :8766 / 面板 :8899 存活（`bash ops/start-all.sh` 后逐端口 curl）。
+- [ ] egress-gateway :18888 / OAST :8890 / graphd :8766 / 面板 :8899 存活（`bash ops/start-all.sh` 后逐端口 curl）。
 
 ### 2.2 denylist 口径
 - [ ] `~/.d2d-data/config/denylist.json` 存在且口径正确：`domains` 为裸域名（不带协议/路径），`cidr_prefix` 为点结尾 IP 段（如 `203.0.113.`）。

@@ -14,6 +14,20 @@
 - 验签挂接点：engagement 启动（startEngagement 入口，覆盖全部路径含面板 adopt）/
   p2p_start 工具预检 / bash 门组合层 / egress 网关 scope 刷新（30s）。
 
+## 缺省语义矩阵（warning-only，拍板保持——不改为 fail-closed）
+
+| 契约状态 | `P2P_AUTH_CONTRACT` 缺省 off | `=on` |
+|---|---|---|
+| missing（无匹配契约） | 放行 + 审计 warn（`auth-contract-missing`） | 拒 |
+| invalid（签名/格式/kid 未知/scope 超契约） | **恒拒**（与灰度无关） | **恒拒** |
+| expired（时间窗外，含尚未生效） | **恒拒**（与灰度无关） | **恒拒** |
+| vanished（曾见有效契约、文件已消失） | 放行 + 持续警告（`auth-contract-vanished`） | 放行 + 持续警告 |
+| ok | 放行 | 放行 |
+
+- 缺省 off 不是安全模式：off 只豁免"必须有契约"，不豁免"存在但无效"——invalid/expired
+  在 off 下同样拒（`authContractGate` 矩阵，`domain/auth-contract.mjs`）。
+- 本缺省经拍板保持 warning-only，不改为 fail-closed（d2d-improvement-plan §3.1）。
+
 ## 1. 密钥生成（首次）
 ```bash
 node scripts/ops/authctl.mjs keygen

@@ -11,17 +11,20 @@
 | 组件 | 期望状态 | 启用/验证命令(本批实跑原文) |
 |---|---|---|
 | cdp-proxy | systemd 常驻 :8893 | `systemctl --user enable --now d2d-cdp-proxy.service`(启用是一次性操作者动作, 单元头注释同款步骤); 验活 `curl -s http://127.0.0.1:8893/health` — 免鉴权, `ready:false` 属正常(**首个业务调用才懒拉起 chrome**, cdp-proxy.mjs:110-125), 拉起后 `cdp` 字段给出 CDP 端口 |
-| egress 网关 | `D2D_EGRESS_MITM=1` active :8888 | `systemctl --user is-active d2d-egress.service` → `active`; `curl -s http://127.0.0.1:8888/health` → `{"ok":true,…}` |
+| egress 网关 | `D2D_EGRESS_MITM=1` active :18888 | `systemctl --user is-active d2d-egress.service` → `active`; `curl -s http://127.0.0.1:18888/health` → `{"ok":true,…}` |
 | MITM CA | `<D2D_DATA_DIR>/mitm/{ca.key,ca.crt}` 在位, ca.key 0600 | 生成/分发/轮换全流程见 `docs/mitm-cert-runbook.md` ①-④(`ensureCA` 手动预生成 + adapter-dsh 对 worker 自动注入 `NODE_EXTRA_CA_CERTS`/`CURL_CA_BUNDLE`, worker 零手工) |
 | SPA golden 靶场 | :8894 | `bash scripts/ops/spa-start.sh start` — 就绪判据 `/api/notes=401` `/=200`(spa-start.sh:46-50); 收尾 `stop` |
 | 鉴权 | X-Auth 二选一 | `HT=$(cat ~/.config/d2d/worker-token)`(或 host-token; cdp-proxy.mjs:37,221) — **凭据只从文件读, 任何文档/命令不留字面量** |
 
-- **流量路径实测注记(2026-09-30, 如实)**: 池 chrome 虽带 `--proxy-server=http://127.0.0.1:8888`, 但
-  launch 未传 `<-loopback>` 反制 → chromium 对**回环目标走隐式 bypass 直连**(全程零 chromium→:8888
+- **流量路径实测注记(2026-09-30, 如实)**: 池 chrome 虽带 `--proxy-server=http://127.0.0.1:18888`, 但
+  launch 未传 `<-loopback>` 反制 → chromium 对**回环目标走隐式 bypass 直连**(全程零 chromium→:18888
   连接, egress 证据 `evidence/proxy/proxy-*.jsonl` 零 `:8894` 行)。回环攻击流量真正过的闸是 **CDP
   Fetch gate**(audit.jsonl 逐请求落痕, §④); egress 网关本批拦到的是 chromium 自身后台 CONNECT
-  (`deny accounts.google.com … CONNECT not in scope`)。回环是否收进 egress 属 cdp-proxy 出网治理
-  议题, 留 upstream(禁区文件不本批改)。
+  (`deny accounts.google.com … CONNECT not in scope`)。**处置定谳(4.1, 与 browser-recon-runbook §②
+  一致)**: 回环不进 egress 是有意不采用 `<-loopback>`(会把靶场流量拖进网关且无必要), 回环治理面 =
+  CDP Fetch scope 门(实测成立); 若 upstream 将来改判收回环进网关, 改法 = cdp-proxy.mjs buildChromeArgs
+  (:140-141)加 `--proxy-bypass-list=<-loopback>` + 同步 browser-recon.test.mjs argv 锁定断言 + SPA
+  验收重跑——该文件在 do-not-touch 清单, 本批不改代码, 只留改法与授权路径。
 - scope 门双源: 静态 `P2P_PROXY_ALLOW`(缺省 `127.0.0.1,localhost`)∪ graphd 动态 scope(30s 刷新,
   cdp-proxy.mjs:39-65); 非 scope 导航/子资源/重定向一律 AccessDenied(fail-closed, cdp-proxy.mjs:184-194)。
 
@@ -133,8 +136,9 @@ Finding 七态机, 三段各不自封更高状态。
    发 http(s) fetch(V3 帧 1 形态)才落审计。`ws://` 出网治理是否补强 = cdp-proxy 安全边界议题留 upstream。
 2. **回环不走 egress 网关**: chromium 隐式 loopback bypass(launch 未传 `<-loopback>`, cdp-proxy.mjs
    :140-141 不发 bypass 列表 ≠ 回环过网关) — 回环靶场流量只过 CDP Fetch gate, 不过 egress
-   scope/限速/解密面(§① 实测注记)。`docs/browser-recon-runbook.md` §② "回环流量同样过网关"的
-   旧表述与本次实测不符, 以本文为准留 upstream 裁决。
+   scope/限速/解密面(§① 实测注记)。`docs/browser-recon-runbook.md` §② 已与本文对齐(回环治理面 =
+   CDP scope 门, egress 不经回环是 Chromium 默认语义 + 有意不采用 `<-loopback>`); 收回环进网关的
+   改法与授权路径见 §① 定谳。
 3. **闸 attach 竞态窗口**: `/new` 的主文档请求可能先于 `Fetch.enable` 落地(闸从会话 attach 起生效)
    → 页面加载早期的个别子资源可能不落 audit.jsonl(acceptance §2.4 行 1-3 有、A/B 页无的实证);
    攻击证据不受影响(攻击请求全部发生在 attach 之后, 逐条落痕)。

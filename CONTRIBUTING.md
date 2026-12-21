@@ -3,7 +3,7 @@
 ## 环境
 
 - Node.js **≥ 22.5**（`package.json` engines 为准，README 与此处一致）
-- Python ≥ 3.10 + `pip install kuzu pytest`（graphd 测试用）
+- Python ≥ 3.10 + `pip install -r requirements.txt`（ladybug+pytest 钉版，graphd 测试用，单一来源）
 - 包管理器统一 **npm**（仓库只保留 `package-lock.json`；不要提交 bun.lock / pnpm-lock.yaml / yarn.lock）
 
 ## 测试（提交前三套必须全绿）

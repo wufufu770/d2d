@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backup-graph.sh — Kuzu 图库每日快照(E-6/D-2 生产化; 收编原 .d2d-review/cron-backup.sh)
+# backup-graph.sh — LadybugDB 图库每日快照(E-6/D-2 生产化; 收编原 .d2d-review/cron-backup.sh)
 # 停写快照: 单写者架构下对 graphd 进程 SIGSTOP → tar(kuzu_db+kuzu_db.wal) → SIGCONT,
 #           避免 live copy 撕裂页(要跳过停写窗口: D2D_BACKUP_NOPAUSE=1, 自担一致性风险)。
 # 用法: bash scripts/ops/backup-graph.sh           # 手动或 cron

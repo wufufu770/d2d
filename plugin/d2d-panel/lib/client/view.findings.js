@@ -19,9 +19,42 @@
       rejected: [],
     }
 
+    // P0 芯片过滤: severity/state 过滤条件进 URL(#d2d?tab=findings&state=..&sev=a,b, 可分享)。
+    // 纯函数(与渲染解耦, 供单测直驱): 非法值丢弃不报错, sev 去重保序。
+    const SEV_LEVELS = ['critical', 'high', 'medium', 'low', 'info']
+    const FINDING_STATES = ['candidate', 'triaged', 'verified', 'isolated', 'reported', 'accepted', 'rejected', 'needs-scope']
+    function parseFindingsFilterParams(params = {}) {
+      const state = FINDING_STATES.includes(params?.state) ? params.state : null
+      const sev = [...new Set(String(params?.sev ?? '').split(',').map((s) => s.trim().toLowerCase()).filter((s) => SEV_LEVELS.includes(s)))]
+      return { state, sev }
+    }
+    function buildFindingsFilterParams(filter = {}) {
+      const out = {}
+      if (filter.state) out.state = filter.state
+      if (filter.sev?.length) out.sev = [...filter.sev].join(',')
+      return out
+    }
+    function applyFindingsFilter(list, filter = {}) {
+      return (list ?? []).filter((f) => {
+        if (filter.state && f.state !== filter.state) return false
+        if (filter.sev?.length && !filter.sev.includes(String(f.severity ?? '').toLowerCase())) return false
+        return true
+      })
+    }
+    /** 保存视图校验: 非法 state/sev 值逐项丢弃并列入 dropped(调用方提示, 不静默丢筛选)。 */
+    function validateFindingsViewParams(params = {}) {
+      const parsed = parseFindingsFilterParams(params)
+      const dropped = []
+      if (params?.state != null && params.state !== '' && parsed.state == null) dropped.push(`state=${params.state}`)
+      const rawSev = String(params?.sev ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+      for (const s of rawSev) if (!parsed.sev.includes(s)) dropped.push(`sev=${s}`)
+      return { params: parsed, dropped }
+    }
+
     function stepChip(s, n, opts = {}) {
       const has = (n ?? 0) > 0
       return h('button', {
+        className: 'd2d-stepchip',
         onClick: opts.onClick,
         disabled: !opts.onClick,
         style: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 10px', borderRadius: '8px',
@@ -39,7 +72,7 @@
 
     // B10 步骤间实线 chevron(mockup 风格)
     function StepArrow() {
-      return h('span', { style: { display: 'inline-flex', alignItems: 'center', opacity: .45, flex: '0 0 auto' } }, h(IconChevron, { size: 14 }))
+      return h('span', { style: { display: 'inline-flex', alignItems: 'center', color: 'var(--d2d-text-lo)', flex: '0 0 auto' } }, h(IconChevron, { size: 14 }))
     }
 
     function Stepper({ byState, filter, setFilter }) {
@@ -142,10 +175,21 @@
       try { return JSON.parse(s) } catch { return null }
     }
 
-    function FindingCard({ f, expanded, onToggle, refresh }) {
+    /** P2-3/P3 键盘导航: navIndex/navCount 在位时卡片可聚焦(tabIndex=0 + d2d-focusable 描边 +
+     *  aria-label 三通道) — j/k 在同列内移焦点、Enter 开合详情; rejected 卡不可点亦不可聚焦。
+     *  nav 缺席时保持旧形态(无 tabIndex, 兼容旧调用)。Esc 关详情复用 DetailSheet(抽屉形态)。 */
+    function FindingCard({ f, expanded, onToggle, refresh, navIndex, navCount }) {
       const dead = f.state === 'rejected'
       const traj = parseTraj(f.last_transition)
+      const navigable = typeof navIndex === 'number' && typeof navCount === 'number' && !dead
+      const onKeyDown = navigable ? (ev) => handleRovingKey(ev, { index: navIndex, count: navCount, onOpen: onToggle }) : undefined
       return h('div', {
+        className: 'd2d-findcard',
+        ...(navigable ? {
+          tabIndex: 0, className: 'd2d-findcard d2d-focusable', 'data-d2d-nav': true, role: 'button',
+          'aria-label': `${f.title || f.id} · ${f.severity ?? 'info'} · ${f.state}`,
+          onKeyDown,
+        } : {}),
         onClick: dead ? undefined : onToggle,
         style: {
           border: '1px solid var(--d2d-line)', borderLeft: `3px solid ${sevColor(f.severity)}`,
@@ -157,11 +201,12 @@
         h('div', { style: { display: 'flex', gap: '6px', alignItems: 'baseline', minWidth: 0 } },
           h('span', { style: { fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, f.title || f.id),
           f.cvss > 0 ? h('span', { ...panel.mono, style: { ...panel.mono.style, color: sevColor(f.severity), fontWeight: 600 } }, f.cvss.toFixed(1)) : null),
-        h('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } },
-          h('span', { ...panel.mono, style: { ...panel.mono.style, fontSize: '9px', opacity: '.6' } }, f.state),
-          f.category ? h('span', { style: { fontSize: '9px', opacity: '.5' } }, f.category) : null,
+        h('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } },
+          h(SevBadge, { sev: f.severity, small: true, title: `severity ${f.severity ?? 'info'}` }),
+          h('span', { ...panel.mono, style: { ...panel.mono.style, fontSize: '10px', color: 'var(--d2d-text-mid)' } }, f.state),
+          f.category ? h('span', { style: { fontSize: '10px', color: 'var(--d2d-text-lo)' } }, f.category) : null,
           // E46-2: 可修复性三分类显示(E46-2 写入接线后的读面; 旧行 repairability='' 不渲染)
-          f.repairability ? h('span', { style: { fontSize: '9px', opacity: '.6', border: '1px solid var(--d2d-line)', borderRadius: '3px', padding: '0 4px' }, title: { cfg_one_click: '可修复性: 配置一键修复', code_change: '可修复性: 代码修复', arch_change: '可修复性: 架构改造' }[f.repairability] ?? f.repairability }, f.repairability) : null),
+          f.repairability ? h('span', { style: { fontSize: '10px', color: 'var(--d2d-text-mid)', border: '1px solid var(--d2d-line)', borderRadius: '3px', padding: '0 4px' }, title: { cfg_one_click: '可修复性: 配置一键修复', code_change: '可修复性: 代码修复', arch_change: '可修复性: 架构改造' }[f.repairability] ?? f.repairability }, f.repairability) : null),
         expanded ? h('div', {
           onClick: (ev) => ev.stopPropagation(),
           style: { display: 'flex', flexDirection: 'column', gap: '5px', borderTop: '1px solid var(--d2d-line)', paddingTop: '5px' },
@@ -224,32 +269,92 @@
     }
 
     function FindingsView(props) {
-      const { visible, routeParams } = props
+      const { visible, routeParams, navigate } = props
       const { snap, err, refresh } = useSnapshot(visible)
       const [openId, setOpenId] = useState(null)
       // B12: 路由参数初值(hash #d2d?tab=findings&state=xxx — 桑基节点点击跨页带入);
       // 二次跨页(navigate 同页带新 state)时 effect 跟随更新。
+      // P0: severity 过滤同款进 URL(sev=a,b, 可多选可分享); navigate 缺席(侧栏 tab 直挂)
+      // 时只改本地态, 不写 URL。
       const [filter, setFilter] = useState(() => (routeParams?.state != null ? routeParams.state : null))
+      const [sevFilter, setSevFilter] = useState(() => parseFindingsFilterParams(routeParams).sev)
       useEffect(() => {
         if (routeParams?.state != null) setFilter(routeParams.state)
-      }, [routeParams?.state])
+        if (routeParams?.sev != null) setSevFilter(parseFindingsFilterParams(routeParams).sev)
+      }, [routeParams?.state, routeParams?.sev])
+      const pushFilter = (next) => {
+        if (typeof navigate === 'function') navigate('findings', buildFindingsFilterParams(next))
+      }
+      const setStateFilter = (s) => { setFilter(s); pushFilter({ state: s, sev: sevFilter }) }
+      const toggleSev = (s) => {
+        const next = sevFilter.includes(s) ? sevFilter.filter((x) => x !== s) : [...sevFilter, s]
+        setSevFilter(next); pushFilter({ state: filter, sev: next })
+      }
+      const clearAll = () => { setFilter(null); setSevFilter([]); pushFilter({ state: null, sev: [] }) }
+      // P2-3/P3: 保存视图 = 命名了的 hash 参数组合(state/sev 终态 key 直接复用);
+      // 应用即跨 tab 恢复(navigate 写 hash, 本页 effect 跟随; 侧栏 tab 下只改本地态)。
+      const { views, saveView, deleteView } = useSavedViews('findings')
+      const [viewNotice, setViewNotice] = useState(null)
+      const applyView = (view) => {
+        if (!view) return
+        if (view.tab && view.tab !== 'findings') {
+          if (typeof navigate === 'function') navigate(view.tab, view.params ?? {})
+          else setViewNotice(`视图「${view.name}」属于 ${view.tab} 页，侧栏 tab 下无法跨页跳转`)
+          return
+        }
+        const { params: parsed, dropped } = validateFindingsViewParams(view.params ?? {})
+        setFilter(parsed.state)
+        setSevFilter(parsed.sev)
+        setViewNotice(dropped.length ? `视图「${view.name}」部分筛选已失效(${dropped.join('、')})，其余已应用` : null)
+        if (typeof navigate === 'function') navigate('findings', buildFindingsFilterParams(parsed))
+      }
+      const saveCurrentView = (name) => saveView(name, 'findings', buildFindingsFilterParams({ state: filter, sev: sevFilter }))
       if (err && !snap) return h(FailClosedBanner, { err, onRetry: refresh })
       if (!snap) return h(Skeleton, { rows: 6 })
       const { byState, macro, list } = snap.findings
-      const shown = filter ? list.filter((f) => f.state === filter) : list
-      return h('div', panel.root, Style(),
+      const shown = applyFindingsFilter(list, { state: filter, sev: sevFilter })
+      const sevCounts = {}
+      for (const f of list ?? []) {
+        const s = String(f.severity ?? 'info').toLowerCase()
+        sevCounts[s] = (sevCounts[s] ?? 0) + 1
+      }
+      const activeLabel = [filter, ...sevFilter].filter(Boolean).join(' × ')
+      return h('div', panel.root, Style(), h(FocusStyle, null),
         h(Card, {
           title: '管线',
           icon: 'activity',
           extra: h('span', panel.muted(0.5), `${snap.counts.findings}`),
         },
-          h(Stepper, { byState, filter, setFilter })),
-        filter ? h(Card, { title: `${filter} · ${shown.length}`, extra: h('button', { ...panel.btn(), onClick: () => setFilter(null) }, '清除筛选') },
+          h(Stepper, { byState, filter, setFilter: setStateFilter })),
+        h(Card, {
+          title: '筛选',
+          icon: 'filter',
+          extra: (filter || sevFilter.length)
+            ? h('button', { ...panel.btn(), onClick: clearAll }, '清除全部')
+            : null,
+        },
+          h('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } },
+            SEV_LEVELS.map((s) => h(SevBadge, {
+              key: s, sev: s, count: sevCounts[s] ?? 0, active: sevFilter.includes(s),
+              onClick: (sevCounts[s] ?? 0) > 0 ? () => toggleSev(s) : undefined,
+              title: `按 severity ${s} 过滤(${(sevCounts[s] ?? 0)} 条) — 可多选, 条件进 URL`,
+            })),
+            (filter || sevFilter.length)
+              ? h('span', panel.muted(0.55), `已选 ${activeLabel} · ${shown.length} 条`)
+              : h('span', panel.muted(0.45), '点 severity 徽标过滤, 可多选; 条件进 URL, 可分享')),
+          h(SavedViewsBar, {
+            scope: 'findings', views,
+            onSave: saveCurrentView,
+            onApply: applyView,
+            onDelete: (name, tab) => deleteView(name, tab),
+          }),
+          viewNotice ? h('div', { ...panel.chip({ borderColor: 'var(--d2d-warn)' }) }, viewNotice) : null),
+        (filter || sevFilter.length) ? h(Card, { title: `筛选结果 · ${shown.length}`, extra: h('button', { ...panel.btn(), onClick: clearAll }, '清除筛选') },
           shown.length
-            ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '360px', overflowY: 'auto', paddingRight: '2px' } },
-              shown.map((f) =>
-                h(FindingCard, { key: f.id, f, expanded: openId === f.id, onToggle: () => setOpenId(openId === f.id ? null : f.id), refresh })))
-            : h('div', panel.muted(0.4), '该状态无记录')) : null,
+            ? h('div', { 'data-d2d-navlist': true, style: { display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '360px', overflowY: 'auto', paddingRight: '2px' } },
+              shown.map((f, i) =>
+                h(FindingCard, { key: f.id, f, expanded: openId === f.id, onToggle: () => setOpenId(openId === f.id ? null : f.id), refresh, navIndex: i, navCount: shown.length })))
+            : h(EmptyState, { title: '该状态无记录', hint: '换个状态或清除 severity 过滤试试' })) : null,
         h(Card, {
           title: '幻觉抽检',
           icon: 'shield',
@@ -260,7 +365,7 @@
                 h('span', panel.chip({ borderColor: 'var(--d2d-warn)' }), 'quarantined'),
                 h('span', { style: { fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }, title: xq.id }, xq.title || xq.id),
                 h('span', { ...panel.mono, style: { ...panel.mono.style, fontSize: '9px', opacity: '.5', flex: '0 0 auto' } }, String(xq.created_at ?? '').slice(0, 10)))))
-            : h('div', panel.muted(0.4), '隔离池空')),
+            : h(EmptyState, { title: '隔离池空', hint: '幻觉抽检命中的 finding 会先隔离到这里' })),
         h('div', {
           style: {
             display: 'grid',
@@ -275,9 +380,9 @@
               h('b', { style: { fontSize: '12px' } }, String(macro[col.key] ?? 0))),
             // R5: 列体固定高度 + 列内滚动 —— 115 条 candidate 不再把页面顶出三屏
             items.length
-              ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '360px', overflowY: 'auto', paddingRight: '2px' } },
-                items.map((f) =>
-                  h(FindingCard, { key: f.id, f, expanded: openId === f.id, onToggle: () => setOpenId(openId === f.id ? null : f.id), refresh })))
-              : h('div', panel.muted(0.4), '空'))
+              ? h('div', { 'data-d2d-navlist': true, style: { display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '360px', overflowY: 'auto', paddingRight: '2px' } },
+                items.map((f, i) =>
+                  h(FindingCard, { key: f.id, f, expanded: openId === f.id, onToggle: () => setOpenId(openId === f.id ? null : f.id), refresh, navIndex: i, navCount: items.length })))
+              : h(EmptyState, { title: '空', hint: '该列暂无 finding' }))
         })))
     }

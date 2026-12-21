@@ -68,8 +68,16 @@ def audit_event(kind, detail) -> bool:
         path = _audit_path()
         parent = os.path.dirname(path)
         if parent:
-            # 目录 0700(创建时 mode; umask 只可能收紧不会放宽)
+            # 目录 0700 — 注意 makedirs 的 mode 参数只受 umask 裁剪, 管不到 setgid 继承:
+            # setgid 父目录(如 2770 的 ~/workspace/tmp)下新建子目录实测得 02700, 与 0700
+            # 设计冲突(两 pytest 用例同款失败); 生产 ~/.d2d-data/logs 同款 2700 实证。
+            # 显式 chmod 定型(同 graphd/gd/injection_sampling.py:82 先例); chmod 失败
+            # 不阻断写入(尽力而为 — 本模块"审计永不阻断业务", 文件侧 0600+fchmod 仍为准)。
             os.makedirs(parent, 0o700, exist_ok=True)
+            try:
+                os.chmod(parent, 0o700)
+            except OSError:
+                pass
         line = json.dumps({"ts": datetime.now(timezone.utc).isoformat(),
                            "kind": str(kind or ""), "detail": detail},
                           ensure_ascii=False) + "\n"

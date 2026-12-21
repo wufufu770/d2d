@@ -31,6 +31,7 @@ export const ORDER = [
   'view.ops.js', // 漏斗/缺口/经验库卡 + 模块开关 + OpsView 装配
   'view.findings.js', // 七态看板 + 人工裁决 + FindingsView 装配
   'view.viz.js', // T3-3-1 可视化: 星图+热力+泳道+能力看板; T3-3-2 桑基 + VizView 装配
+  'view.flows.js', // P2-2 桑基流量表: from→to×count 表格(新 tab, 不进 viz tab; 复用 view.viz.js 的 FLOW_FAMILIES/VIZ_WINDOWS)
   'view.approval.js', // T3-3-2 审批 tab: 待决列单+裁决(既有 approval 路由消费)
   'view.chain.js', // T3-3-2 探索链路 tab: 三列链路图+Task 看板
   'view.tools.js', // T3-3-2 工具调用明细 tab: run-log 全事件投影+工具量榜
