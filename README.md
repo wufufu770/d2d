@@ -24,6 +24,7 @@ node scripts/ops/doctor.mjs   # 安装预检 §8：模型 / key / 前缀一致�
 5. **填 key**：在 `ops/start-all.sh` 里取消注释对应的 `export <apiKeyEnv>=…` 并填入真实 key（勿提交入库），然后 `bash ops/start-all.sh` 启动；浏览器进 `http://127.0.0.1:8899`，输入 `/pentest <授权目标> <scope>`。
 
 > **模型不绑定**：仓库内不写死任何厂商或模型——角色选模、X-Ring 准入白名单、provider 前缀全部来自你本机的 `model-policies.json` 与 dsh `cordis.patch.yml`；换模型只改这两处，代码零改动。
+> 若你的厂商拒收 thinking 参数（`reasoningEffort=high` 会触发 `thinking.enabled`），用 `P2P_THINKING_INCOMPATIBLE=<provider前缀>[,<另前缀>]` 声明，adapter 会对这些 provider 剥离该字段；**缺省为空 = 不做任何厂商特判**。
 >
 > **统一错误提示格式**（doctor §8 与本文同源）：`缺：<缺什么> — 改：<文件路径> — 改成：<示例值>`，例如：`缺：角色 deep 的 primary 仍是占位符 — 改：~/.d2d-data/config/model-policies.json — 改成：把 roles.deep.primary 改成 <provider>/<model>`。
 
