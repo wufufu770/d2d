@@ -7,8 +7,8 @@
 > “自动生成区”指形态与纪律——口径固定、禁止手工誊抄、不跨批拼凑，生成脚本化归后续批。
 > 口径：测试基线 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`（CI 同款）/
 > panel `npm test`；HEAD 以 `git log -1` 实测为准；CI 绿以分支 push 为准。
-> 以下底账时点：IMP-1 d2d 改进实施批（2026-11-21，未落库——工作树已 stage 未
-> commit，HEAD 仍 `84276b4`）；HEAD 以 `git log -1` 实测为准。
+> 以下底账时点：SEC-1 供应链升级批（2026-12-21，已落库并推送，四 workflow 全绿）；
+> 积压清账已由 BASE-1 基座批（2303ebf）落库完成，工作树干净。
 
 ## 当前底账
 - 远端 HEAD：`git ls-remote origin main` 实测为准（RECOV-1 时点=本批收官 commit）；
@@ -21,14 +21,18 @@
   [ahead 6=d2d-mods 插件移植，非 dependabot]——**LBD-1 定性=研究资产挂起**（移植面
   归 dsh 生态，不合入 main；token 采集工程销账方向=归 mods 移植随其批次承接）；
   回滚点由 tag 保留：control-v1~v3 / honest-baseline / pre-team-arch / archive/*）
-- 工作树：**58 项已 stage 未 commit**（`git add -A` 已做，44 改 + 14 新增；HEAD 仍
-  `84276b4`；manifest.sha256 已 regen，自校验通过）+ 面板 UI 批 + 深色批共 **16 项未 stage 未 commit**（14 代码 + state.md/devlog.md 文档更新；另 view.flows.js 未 track；含 package.json 0.7.7→0.7.8 合并步进一次；禁区零触碰，见面板 UI 批条目与深色批条目）
-- CI：**本次无 push，三 workflow 未触发**（CI 绿以**分支 push** 为准，tag push 仅触发
-  ci.yml [gates/dsh-compat 的 push.branches 过滤不含 tag refs，.github/workflows on:
-  实测]）；本地三轨实测见测试基线行
-- 测试基线（**深色批时点更新**，2026-11-22）：pytest **466**（IMP-1 值，本批未重跑）/
-  mocha **2319 passing+2 pending 0 failing**（IMP-1 时点 2316+5 pending 0 failing；面板批初跑 2310+7 pending+4 failing——4 例全是 zstd 二进制缺失的环境失败[cnsr ×2+cross-eng-isolation ×2]，与面板改动无关；apt 重装 zstd 1.5.5 后复跑 2319+2 pending 全绿，总量 2321 不变；深色批验证员重跑 2319+2 pending 全绿 exit 0，摘要后约 4 分钟 teardown 挂起才退出，见 #46）/ panel **156**（`npm test`，D2D=<仓库根>；117→155 六路新增 + 深色批 dark 测试 1 项；KPI 回归断言同 dark 测试内；不设 D2D 时 155/156，仍是 xring-start 一例 500——见开放项 #31）
-  （口径 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`[CI 同款] / panel `npm test`）
+- 工作树：**干净**（BASE-1 基座批 `2303ebf` 已落库 58 改+15 增；SEC-1 批 `df7538f`
+  在其上落依赖升级；两批均已推送 main；`git status --short` 无输出）
+- CI：**SEC-1 批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat，run
+  50815601679 / 50815601965 / 50815601697 / 50815601735）；gates 的 npm audit 已清零
+  （此前 gates 红因 qs / @modelcontextprotocol/client / cross-spawn / undici / zod 五族公告，
+  随 overrides 与 dsh 0.3.0-rc.4 升级逐项消除）
+- 测试基线（**SEC-1 批时点实测**，2026-12-21）：pytest **466** / mocha
+  **2319 passing+2 pending 0 failing** / panel **156**（`npm test`，无需 D2D 覆盖——
+  xring-start 夹具已改为自推仓库根，见 SEC-1 批）
+  （口径 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`[CI 同款] / panel `npm test`；
+  注：本机 `NODE_OPTIONS` 的 mcp_proxy preload 会劫持 loopback fetch，致 e11a/xring-p4 四例
+  报 `fetch failed`；清 `NODE_OPTIONS=` 后 36 passed，属环境噪声非代码失败）
 - CI 依赖（HYG-1 统一）：python 轨=3.12+requirements.txt（ladybug==0.21.2+pytest==9.1.1 单一
   来源）；node 轨=24（ci/gates 测试轨）+22（dsh-compat 最低支持轨）；panel 入库 lockfile
   （npm ci 确定性安装）

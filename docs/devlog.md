@@ -851,3 +851,24 @@ mocha 2245+panel 97（见后台结果）。**对齐确认**：align 闸 3/3 全�
 **真实深色截图六张**（~/workspace/your_files/d2d-panel-design/implemented-dark/{ops,findings,workitems,chain,flows,audit}.png，真实 dsh web 8899 + token，种子 eng-shot-verify 5 findings，拍后 /reset 清零；逐张核过：无浅色漏网，宿主侧栏仍浅色；三级小字像素读数 3.86–4.36:1，token 值 5.53:1 达标，疑为细字号抗锯齿所致；弹窗/toast 未触发未覆盖）。
 **环境事件（重置再现）**：深色实施员动手时四服务全停，全局 dsh 二进制被清；协调员重装 @deepseek-ai/dsh@0.2.2-rc.1 后重启 dsh web 8899（graphd pid 8139 在位）；首轮验证员种子 kind='retest' 触发自动派发，spawn node ENOENT 未捕获杀死 dsh web（见 #43），改 manual 后重拍成功；另发现宿主首载 "Get started" 引导弹窗遮罩，截图脚本已加 Escape/X 关闭步骤。
 **版本与文档**：plugin/d2d-panel/package.json 0.7.7→0.7.8 合并步进一次；state.md 当前底账三字段同批更新（工作树/测试基线 155→156/stack 四服务在跑）+ PANEL-UI 批条目追加深色批 + 开放项 #43–#46；本节追加，历史未动。**未完成/待拍板**：#43 retest 派发 spawn 缺 node 杀死 dsh web（P1，立项）/ #44 viz option 显式色 + chain 节点标签裁切（禁区）/ #45 弹窗/toast 深色补拍 / #46 mocha teardown 挂起 / 品牌小字 4.28:1 marginal / #41 生产图数据恢复与否 / #28 M3 vs M3.1-Flash / #29 index.js 缺 await。零推送。本段记账时点=推送前。
+
+## SEC-1 供应链升级批（2026-12-21，已落库并推送）
+
+**背景**：BASE-1 基座批（`2303ebf`，采用 2026-11-23 工作树快照为基座，58 改+15 增）推送后，gates 的 `npm audit --audit-level=high` 连续三轮红，逐轮暴露一族公告。
+
+**逐轮清障**：
+1. `qs` 6.16.0（GHSA-6pq8-jhm2-2vcw，DoS）→ overrides 抬 6.17.2；来自 stryker→typed-rest-client 传递链。
+2. `@modelcontextprotocol/client` 2.2.0（GHSA-6prh-2h8m-c8cw，跨域重定向重发头体）→ overrides 抬 2.6.0；上游 `dsh-mcp-client` 0.2.2-rc.1 与最新 0.3.0-rc.4 均精确钉 2.2.0，升级上游无解，故走 overrides。
+3. `cross-spawn` 7.0.6（GHSA-ghv9-86vm-4v8m 等三条 Windows 注入，critical）→ overrides 7.1.2（client 声明 `^7.0.5`，不越主版本）。
+4. 余项全部来自上游钉版本 dsh 包：`undici` 8.0.0–8.12.1（DoS×2 + SRI 绕过）、`zod` <4.6.6（内存耗尽）→ 处置=整体升级 dsh 依赖（用户拍板）。
+
+**整体升级（本批主体）**：六个 `@deepseek-ai/dsh-*` 0.2.2-rc.1 → 0.3.0-rc.4；cordis 随 peer 自 4.1.0 → 4.2.1；`@deepseek-ai/schemastery` 3.19.0 → 3.20.1；传递依赖随 0.3.0-rc.4 精确钉落 undici 8.12.4 / zod 4.6.6。**成对性**：`install.sh` 宿主钉 `@deepseek-ai/dsh@0.2.2-rc.1` → `0.3.0-rc.4`，`dsh-better-sidebar` 0.31.1 → 0.35.1（0.35.1 peers 实查钉 `dsh ^0.3.0-rc.1` + `cordis ^4.2.0` + `schemastery >=3.20.0`，与 0.2.x 基线互斥，必须同升）。
+
+**同步面**：`scripts/ops/verify-dsh-version.mjs` 兼容表新增 `0.3.0-rc.4/0.35.1` 行、0.2.2 行转「已退役基线」；`test/verify-dsh-version.test.mjs` PIN 常量与三处描述同步、install.sh 锁版行号断言 52 → 54（注释 +2 行）；`docs/dsh-sidebar-compat.md` 版本表同步；manifest 头段 regen + node_modules 钉扎段 18 条重生成（`sha256sum -c` 与 `--with-manifest` 双通过）。
+
+**B 层复核发现（本批修正）**：`plugin/d2d-panel/test/snapshot.test.mjs` 的 xring-start 用例依赖本机 `~/d2d` 存在（实现读 `process.env.D2D ?? ~/d2d` 找编排脚本），CI runner 无此目录 → 恒 500。按 AGENTS.md 先例 14（夹具不得硬编码本机目录）改为用 `import.meta.url` 自推仓库根注入 `D2D`，末尾恢复 env。此前该失败被记为「环境依赖」并靠 `D2D=<仓库根>` 手工绕过，属误判纠正。
+
+**测试**：pytest **466** / mocha **2319 passing + 2 pending + 0 failing** / panel **156/156**（无需 D2D 覆盖）——三轨与升级前基线逐项一致，零回归。
+**CI**：四 workflow 全绿（ci / gates / align / dsh-compat）。
+**环境事件**：本机 `ladybug` 与 panel `node_modules`、`lib/client.js` 在本批中途被环境重置清空（与 IMP-1/面板批同款重置再现）；重装 `ladybug==0.21.2`（官方 PyPI 直连，镜像源无此版）+ `npm ci` + `build-client.mjs` 后复跑。
+**注记**：本机 `NODE_OPTIONS=--require …/mcp_proxy_bootstrap/preload.cjs` 会劫持 loopback fetch，致 `e11a`/`xring-p4` 四例报 `fetch failed`；清 `NODE_OPTIONS=` 后 36 passed。属本机环境噪声，非代码失败。
