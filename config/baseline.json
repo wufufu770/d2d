@@ -1,9 +1,9 @@
 {
  "updatedAt": "2026-12-22",
- "batch": "CFG-1 端口全量收编 + node:test 轨恢复批",
+ "batch": "FIX-29 bash 门补 await + 授权链激活批",
  "pytest": 466,
  "mocha": {
-  "passing": 2353,
+  "passing": 2356,
   "pending": 2
  },
  "panel": 156,

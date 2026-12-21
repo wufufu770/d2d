@@ -61,24 +61,26 @@ worker 的出网强制依赖宿主注入的 `http_proxy`/`https_proxy`（指向
   结构守卫 2 条（`checkBash` 本体零触碰静态断言 + 接线点在 `checkBash` 之前）。
 - 自验：`proxy-tamper` 10 通过；`scope` 34 通过；`write-gate` 22 通过，零回归。
 
-## 三、接线注记与遗留问题（需拍板）
+## 三、接线注记与遗留问题
 
-### index.js `const deny = sched.checkBash(cmd, eng)` 行缺 `await`（本批发现，未修）
+### index.js `const deny = sched.checkBash(cmd, eng)` 行缺 `await`（**FIX-29 已修，2026-12-22**）
 
 `sched.checkBash`（`plugin/pentest-dsh/scheduler.js:166`）在放行路径返回
 `_toolGate(...)` 的 Promise（`toolGate` 为 `async`，
 `plugin/pentest-dsh/domain/tool-policy.mjs:303`）。而
-`plugin/pentest-dsh/index.js`（`const deny = sched.checkBash(cmd, eng)` 行）是
-`const deny = sched.checkBash(cmd, eng)`（无 `await`），其后
-`if (deny) return deny` 在放行路径恒真——handler 直接
+`plugin/pentest-dsh/index.js` 原为 `const deny = sched.checkBash(cmd, eng)`（无 `await`），
+其后 `if (deny) return deny` 在放行路径恒真——handler 直接
 返回该 Promise，**该行之后的代码（授权契约挂接点 3、嵌套 dsh 容量门、
 `tierGate`、`maybeAsk`）在放行路径不可达**。拒绝路径（`checkBash` 返回字符串）
 不受影响。
 
-- 本批的代理拦截因此必须放在 `checkBash` 调用之前（已按此接线，测试静态断言锁定）。
-- 补 `await` 本身是行为变更（将激活上述整条下游链），超出本批授权，未做。
-  **需拍板**：是否单独立批修复该缺 `await`（修复前须复核下游链逐项行为，
-  尤其 `maybeAsk` 高档阻塞语义与授权契约挂接点 3 的实际生效状态）。
+- 代理拦截仍放在 `checkBash` 调用之前：理由改为「组合层硬规则独立一道面」
+  （篡改代理变量属组合层语义，与 scope/denylist 判定正交），不再是「因为下游不可达
+  所以只能往前塞」。测试静态断言继续锁定该顺序。
+- **处置（FIX-29 批）**：补齐 `await` 后整条下游链才真正生效；同批复核下游逐项行为
+  （授权契约挂接点 3、嵌套 dsh 容量门、`tierGate`、`maybeAsk` 高档阻塞语义），
+  全量 mocha 2356 通过零回归，并新增 `test/fix29-await.test.mjs` 三例守卫。
+  修复前该结论属「需拍板」；用户 2026-12-22 全面授权后单独立批落地。
 
 ### 残余绕过面（检测是模式匹配，非强制隔离）
 

@@ -1014,3 +1014,30 @@ do-not-touch 的 `adapter-dsh.mjs` egress 强制块、`scripts/browser/cdp-proxy
 
 **测试**：pytest **466** / mocha **2353 passing + 2 pending + 0 failing** / panel **156** /
 node:test **48**。**版本**：pentest-dsh 2.0.3→2.0.4。
+
+## FIX-29 bash 门补 await + 授权链激活批（2026-12-22，用户全面授权）
+
+**缘起**：CFG-1 批注释里登记的「index.js 缺 await 遗留问题」（`docs/proxy-tamper-notes.md`
+§三 曾标「需拍板」）。用户 2026-12-22 全面授权后单独立批修复。
+
+**缺陷本体**：`plugin/pentest-dsh/index.js` 的 `const deny = sched.checkBash(cmd, eng)`
+缺 `await`。`sched.checkBash`（`scheduler.js:166`）在**放行路径**返回 `toolGate` 的 Promise
+（`toolGate` 为 async），`if (deny) return deny` 因此恒真、直接短路——其后的
+**授权契约挂接点 3 / bash 嵌套 dsh 容量门 / tierGate / maybeAsk 在放行路径全部不可达**。
+换个说法：此前这批门在「允许执行」的主路径上形同虚设，只在拒绝路径可见。
+
+**处置**
+- `index.js` 该行补 `await`；顶部注记改写为「代理拦截同为组合层硬规则，独立一道面，
+  与 scope/denylist 正交」——不再以「下游不可达」为理由，顺序断言继续锁定。
+- 三处静态锚点同步（原文匹配 `const deny = sched.checkBash(`）：`test/tool-gate.test.mjs`、
+  `test/proxy-tamper.test.mjs`、`test/auth-contract.test.mjs`；`auth-contract` 的
+  `contractI`/`nestedI` 由全局 `indexOf` 改为 `indexOf(..., gateI)` —— 新注记含同名词，
+  全局锚会落到注释上（50043 < gateI 50494 实证）。
+- 新增 `test/fix29-await.test.mjs`（3 例）：源码含 `await sched.checkBash`、不存在裸调用旧形态、
+  `deny` 短路语义仍在；另锁 `checkBash` 放行路径确实返回 Promise（`await` 前提若被改成同步
+  返回，该守卫会主动提醒复核），避免只锁字符串而漏掉另一侧的演进取舍。
+
+**门禁**：全量 mocha **2356 passing / 0 failing / 2 pending**（CFG-1 批 2353 +3 即本批
+守卫），证明「激活下游链」零回归；pytest **466** / panel **156** / node:test **48** 不变。
+**版本**：pentest-dsh 2.0.4→2.0.5。禁区零触碰（`checkBash` 契约本体、scheduler.js 区间、
+approvals/tier-approval 词表均未改）。

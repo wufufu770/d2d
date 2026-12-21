@@ -7,7 +7,8 @@
 > “自动生成区”指形态与纪律——口径固定、禁止手工誊抄、不跨批拼凑，生成脚本化归后续批。
 > 口径：测试基线 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`（CI 同款）/
 > panel `npm test`；HEAD 以 `git log -1` 实测为准；CI 绿以分支 push 为准。
-> 以下底账时点：XRN/EXP/DOC/AUTO/CFG 批（2026-12-21，B6→B8+B1+B2 一次推进）；
+> 以下底账时点：FIX-29 批（2026-12-22，bash 门补 await/授权链激活）；
+> 前序 XRN/EXP/DOC/AUTO/CFG 批（2026-12-21，B6→B8+B1+B2 一次推进）；
 > 积压清账=BASE-1（2303ebf）、供应链清障=SEC-1（df7538f）、报告/派发/存储池=REP-EFF-POOL
 > （2ad856a/463d616）。工作树干净。**接手先读 [docs/index.md](index.md) 导航**。
 
@@ -25,11 +26,12 @@
 - 工作树：**干净**（BASE-1 基座批 `2303ebf` 已落库 58 改+15 增；SEC-1 批 `df7538f`
   在其上落依赖升级；两批均已推送 main；`git status --short` 无输出）
 - CI：**本批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat）。ci 的 mocha 已由
-  AUTO-1 拆为 **4 片 matrix 并行**（实测 681/574/526/572=2353，与全量基线逐项一致，单命令曾
-  逼近 10 分钟门禁）；gates 新增 **manifest 双向一致性**门（补 V-16 只验单向的缝）；
+  AUTO-1 拆为 **4 片 matrix 并行**（CFG-1 批实测 681/574/526/572=2353，与全量基线逐项一致；
+  FIX-29 批全量增至 2356，分片按 `(NR-1)%4` 切片自适应；单命令曾逼近 10 分钟门禁）；
+  gates 新增 **manifest 双向一致性**门（补 V-16 只验单向的缝）；
   npm audit 已清零（SEC-1 批逐族消除 qs / MCP client / cross-spawn / undici / zod）
-- 测试基线（**CFG-1 批时点实测**，2026-12-22）：pytest **466** / mocha
-  **2353 passing+2 pending 0 failing** / panel **156** / node:test 轨 **48**
+- 测试基线（**FIX-29 批时点实测**，2026-12-22）：pytest **466** / mocha
+  **2356 passing+2 pending 0 failing** / panel **156** / node:test 轨 **48**
   （`npm --prefix plugin/pentest-dsh run test:node`；此前 8 个文件用 node:test 的 describe/it，
   在 mocha 通道下是 **0 收集静默空跑**，长期是 CI 盲区 —— CFG-1 批恢复该轨）
   （`npm test`，无需 D2D 覆盖）。**基线数字的机器真相源=[config/baseline.json](../config/baseline.json)**，
