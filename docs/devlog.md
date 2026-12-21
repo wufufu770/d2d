@@ -971,3 +971,10 @@ scheduler.js [584,632] 的注入裁剪同属禁区，未动。
 **本批发现的既有缺口（登记不扩 scope）**：部分测试文件用 `node:test` 的 describe/it
 （如 `test/services.test.mjs`），在 mocha 通道下是 **0 收集的静默空跑**（`node --test` 下 6 例正常）。
 AUTO-1 的分片与原全量命令同样不覆盖它们 —— 属既有口径缺口，需另批决定（统一到 node:test 轨或改写为 mocha）。
+
+**AUTO-1 分片收尾补记（同批内）**：首轮分片 ci 红，4 例全在 `mitm-capture.test.mjs` ——
+该文件断言明文 pretty JSON 形态，而 evidence sink 缺省加密且 CI 无
+`~/.config/d2d/host-token` → fail-closed 不落盘；它此前能过是因为**更早的测试文件把
+`D2D_EVIDENCE_ENC=0` 泄漏进了进程 env**（测试污染/顺序依赖，分片把它暴露出来）。
+处置=该文件自置前提，与运行顺序解耦。四片实测合计 2353 passing，与全量逐项一致。
+教训归属：这是「全量单命令」掩盖的隐性顺序依赖，**分片不只是提速，还是隔离性检测器**。

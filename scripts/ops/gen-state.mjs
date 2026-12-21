@@ -68,13 +68,12 @@ export function renderBlock(f) {
   ].filter(Boolean).join('\n')
 }
 
-/** 校验 state.md 是否与实测一致: HEAD 短哈希 + 三轨数字必须出现在文中 */
+/** 校验 state.md 是否与实测一致: 三轨数字必须出现在文中(HEAD 不校验 —— 见下) */
 export function check(stateText, f) {
   const diffs = []
   const b = f.baseline
-  if (!stateText.includes(f.headShort) && f.remoteMainShort !== f.headShort) {
-    diffs.push(`state.md 未出现当前 HEAD 短哈希 ${f.headShort}`)
-  }
+  // HEAD 刻意不校验: state.md 采「自相对化纪律」(AGENTS.md), 底账不写死演进批哈希 ——
+  // 每次提交都会让哈希过期, 拿它做门禁只会制造假红。HEAD 一致性由 git 本身保证。
   if (!b) {
     diffs.push('config/baseline.json 缺失或不可解析')
     return diffs
@@ -88,6 +87,7 @@ export function check(stateText, f) {
     if (!val) { diffs.push(`baseline.json 缺字段: ${label}`); continue }
     if (!stateText.includes(val)) diffs.push(`state.md 未出现 ${label}=${val}（基线漂移）`)
   }
+  if (f.dirtyCount > 0) diffs.push(`工作树有 ${f.dirtyCount} 项未提交（底账应描述干净状态或如实标注）`)
   return diffs
 }
 

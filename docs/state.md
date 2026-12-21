@@ -24,9 +24,10 @@
   回滚点由 tag 保留：control-v1~v3 / honest-baseline / pre-team-arch / archive/*）
 - 工作树：**干净**（BASE-1 基座批 `2303ebf` 已落库 58 改+15 增；SEC-1 批 `df7538f`
   在其上落依赖升级；两批均已推送 main；`git status --short` 无输出）
-- CI：**功能批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat，run
-  50822587766 / 50822587736 / 50822587630 / 50822587674）；gates 的 npm audit 已清零
-  （SEC-1 批逐族消除 qs / @modelcontextprotocol/client / cross-spawn / undici / zod）
+- CI：**本批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat）。ci 的 mocha 已由
+  AUTO-1 拆为 **4 片 matrix 并行**（实测 681/574/526/572=2353，与全量基线逐项一致，单命令曾
+  逼近 10 分钟门禁）；gates 新增 **manifest 双向一致性**门（补 V-16 只验单向的缝）；
+  npm audit 已清零（SEC-1 批逐族消除 qs / MCP client / cross-spawn / undici / zod）
 - 测试基线（**XRN/EXP/DOC/AUTO/CFG 批时点实测**，2026-12-21）：pytest **466** / mocha
   **2353 passing+2 pending 0 failing**（2336→2353：xring-b6 +9、config-resolve +8）/ panel **156**
   （`npm test`，无需 D2D 覆盖）。**基线数字的机器真相源已迁至 [config/baseline.json](../config/baseline.json)**，
