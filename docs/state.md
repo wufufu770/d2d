@@ -7,8 +7,9 @@
 > “自动生成区”指形态与纪律——口径固定、禁止手工誊抄、不跨批拼凑，生成脚本化归后续批。
 > 口径：测试基线 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`（CI 同款）/
 > panel `npm test`；HEAD 以 `git log -1` 实测为准；CI 绿以分支 push 为准。
-> 以下底账时点：SEC-1 供应链升级批（2026-12-21，已落库并推送，四 workflow 全绿）；
-> 积压清账已由 BASE-1 基座批（2303ebf）落库完成，工作树干净。
+> 以下底账时点：REP/EFF/POOL 功能批（2026-12-21，已落库并推送 `2ad856a`，四 workflow 全绿）；
+> 积压清账已由 BASE-1 基座批（2303ebf）落库，供应链清障由 SEC-1 批（df7538f/f3ba2dd）完成，
+> 工作树干净。
 
 ## 当前底账
 - 远端 HEAD：`git ls-remote origin main` 实测为准（RECOV-1 时点=本批收官 commit）；
@@ -23,16 +24,16 @@
   回滚点由 tag 保留：control-v1~v3 / honest-baseline / pre-team-arch / archive/*）
 - 工作树：**干净**（BASE-1 基座批 `2303ebf` 已落库 58 改+15 增；SEC-1 批 `df7538f`
   在其上落依赖升级；两批均已推送 main；`git status --short` 无输出）
-- CI：**SEC-1 批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat，run
-  50815601679 / 50815601965 / 50815601697 / 50815601735）；gates 的 npm audit 已清零
-  （此前 gates 红因 qs / @modelcontextprotocol/client / cross-spawn / undici / zod 五族公告，
-  随 overrides 与 dsh 0.3.0-rc.4 升级逐项消除）
-- 测试基线（**SEC-1 批时点实测**，2026-12-21）：pytest **466** / mocha
-  **2319 passing+2 pending 0 failing** / panel **156**（`npm test`，无需 D2D 覆盖——
-  xring-start 夹具已改为自推仓库根，见 SEC-1 批）
+- CI：**功能批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat，run
+  50822587766 / 50822587736 / 50822587630 / 50822587674）；gates 的 npm audit 已清零
+  （SEC-1 批逐族消除 qs / @modelcontextprotocol/client / cross-spawn / undici / zod）
+- 测试基线（**功能批时点实测**，2026-12-21）：pytest **466** / mocha
+  **2336 passing+2 pending 0 failing**（2319→2336：报告两测改目录断言+严格五段 +1、
+  pool-janitor +12、eff-first-wave +4）/ panel **156**（`npm test`，无需 D2D 覆盖——
+  xring-start 夹具已改为自推仓库根）
   （口径 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`[CI 同款] / panel `npm test`；
   注：本机 `NODE_OPTIONS` 的 mcp_proxy preload 会劫持 loopback fetch，致 e11a/xring-p4 四例
-  报 `fetch failed`；清 `NODE_OPTIONS=` 后 36 passed，属环境噪声非代码失败）
+  报 `fetch failed`；清 `NODE_OPTIONS=` 后全绿，属环境噪声非代码失败）
 - CI 依赖（HYG-1 统一）：python 轨=3.12+requirements.txt（ladybug==0.21.2+pytest==9.1.1 单一
   来源）；node 轨=24（ci/gates 测试轨）+22（dsh-compat 最低支持轨）；panel 入库 lockfile
   （npm ci 确定性安装）

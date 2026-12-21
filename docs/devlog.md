@@ -872,3 +872,45 @@ mocha 2245+panel 97（见后台结果）。**对齐确认**：align 闸 3/3 全�
 **CI**：四 workflow 全绿（ci / gates / align / dsh-compat）。
 **环境事件**：本机 `ladybug` 与 panel `node_modules`、`lib/client.js` 在本批中途被环境重置清空（与 IMP-1/面板批同款重置再现）；重装 `ladybug==0.21.2`（官方 PyPI 直连，镜像源无此版）+ `npm ci` + `build-client.mjs` 后复跑。
 **注记**：本机 `NODE_OPTIONS=--require …/mcp_proxy_bootstrap/preload.cjs` 会劫持 loopback fetch，致 `e11a`/`xring-p4` 四例报 `fetch failed`；清 `NODE_OPTIONS=` 后 36 passed。属本机环境噪声，非代码失败。
+
+## REP/EFF/POOL 功能批（2026-12-21，已落库并推送 `2ad856a`）
+
+**用户拍板**（11 点需求中的 5/6/8 与「确认」续问）：① 报告一漏洞一报告，标题=厂商+漏洞名称，
+正文严格五段；② 报文走 HAR（不改 Finding schema）；③ 废除 backup-graph.sh 的 7 天清理；
+④ 厂商取 engagement target 主机名（不建映射表，符合「不私自扩展」）。
+
+**REP-1 报告**（`plugin/pentest-dsh/report.mjs` 重写）：
+- 产物：`<out-dir>/findings/<id>-<名称>.md` 一漏洞一文件；`<out-dir>/_status.md` 记 Gate-R 对账与
+  证据存在性结论（只标记不阻塞语义不变，但不污染报告正文）。
+- 五段渲染为纯函数 `renderFindingReport(finding, {vendor, target, harEntry})`，测试可直接断言
+  「恰好 5 个二级标题」与「标题行=厂商+漏洞名称」。
+- 报文来源：`<runsBase>/<eng>/evidence/har/<id>.har`（validator 的 writeEvidenceHar 产物），
+  支持 AES-256-GCM 解密（`readEvidenceFile` + `keyFromFile`）；无 HAR 时降级用 repro 文本且响应段
+  标注「未记录响应报文」，不重复伪造同一段内容。
+- 旧「执行摘要/经验库 TOP 先验/加固建议」三段整体移除（与「其他不得出现」冲突）；
+  SRC 平台 JSON 导出保留为独立输出面。
+- 加 `import.meta.url === pathToFileURL(process.argv[1])` 主流程守卫（AGENTS.md 纪律 10）。
+
+**EFF-1 派发**（`scheduler/lifecycle-ops.mjs`）：新增并导出 `firstWaveCount(instances, env)` =
+`min(instances, 4, maxAgents)`。原实现只钳 [1,4] 且 `runWorker` 直调不过 capacity 闸 ——
+`instances=4` 时即使 `P2P_MAX_AGENTS=2` 也会起 4 个 worker（外部审计实证缺口）。后续链仍由
+`startChainLoop` 按实时 capacity 补派，总量受控。
+
+**POOL-1 存储池**（新增 `scripts/ops/pool-janitor.mjs`）：
+- 唯一清理者：独占锁（`pool/.janitor.lock`，O_EXCL），缺省 dry-run，`--apply` 才删。
+- 可清理面是**白名单四类**（`runs`/`evidence`/`xring`/`logs`），其余目录默认受保护。
+- pin：`*/reports/*` 与 `handoff.md` 永久保留，另有 `pool/pins.jsonl` 显式登记通道 ——
+  实现「报告永不清理」。
+- 阈值：TTL 14 天 + 总量软 2GB / 硬 4GB + 单 engagement 软 512MB（单 eng 超限只报告不删，
+  避免误伤单项目证据链）。决策序=先 TTL 后配额，均最旧优先。
+- **废除** `scripts/ops/backup-graph.sh` 的 `find "$DATA_DIR/{evidence,runs}" -mtime +7 -delete`
+  —— 该段会连漏洞报告与 handoff 一起删，与拍板直接冲突（审计实证），整段移除并留注释说明
+  清理权唯一归 pool-janitor。
+
+**测试**：pytest **466** / mocha **2336 passing + 2 pending + 0 failing**（+17：报告两测改目录
+断言并新增严格五段回归 1 例、pool-janitor 12 例、eff-first-wave 4 例）/ panel **156/156**。
+**CI**：四 workflow 全绿。**版本**：pentest-dsh 2.0.1→2.0.2。
+
+**未做（撞禁区或需授权）**：`checkBash` 契约本体（do-not-touch:43 已落地）内加「池路径禁删」
+门需按行授权，本批以「废除唯一外部删除者 + 清理权独占锁」达成隔离；brief 24KB 裁剪与
+scheduler.js [584,632] 的注入裁剪同属禁区，未动。
