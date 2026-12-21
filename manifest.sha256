@@ -68,7 +68,7 @@ b2bd6a990f57083ac90d7031866fff742a117172a3d14faa3f2d06e6d2be6623  docs/clean-rep
 bd82478975fb3a589e24b7c736c8ab38fedf823eabf528c799d4543247511803  docs/design-1.1.0.md
 54ed6fa54605059ed86290baf5ffed50d0e7cf4ed48bc0c5f6afd4653f933ceb  docs/devlog.md
 07cabad6247d4aa0391f164f8d73749e0a08d2b6f8286e346862ccb85fa98650  docs/do-not-touch.md
-f92bb5b23ef8ac765f41a91928d3e62a7beaa44dc3fb32104fef54d737004620  docs/dsh-sidebar-compat.md
+d84a0ab98255c88f32c59adf82cb93a506375cea25e0c307178f19ff8a020dd2  docs/dsh-sidebar-compat.md
 985359128c3a63d99962a9d815c642e6bd8e83c8a294cec3a789e415eb0d2650  docs/e34-debt-ledger.md
 00f3e5b5c81d446e2ae2b418a4b532708918765fd38a58ef25391d114448c7f5  docs/ecc-form-ledger.md
 8d8fc080acefc14991e32b6bf700b6cba31945aaa550a19684e027b18a2b1cb7  docs/embed-lazy-deps-eval.md
@@ -211,7 +211,7 @@ f12b1a68f24f2748382ea627ce0862f2f101badf6c56a54f03a929733178c394  graphd/gd/sche
 9a82c7f31a0847c4616f2f728cb6a0363758c4d8dc753f27b564ba1ce9e4abed  graphd/gd/transition_log.py
 6376a892c42ef95f96cd7d852b283a81645ebf68239297ce57df6098c5bcd19c  graphd/gd/writes_gate.py
 9efd001762f4a7a14567ede492ca96dec0e8770c89b96d981a33d399f2d4d046  home/.dsh/skills/pentest/SKILL.md
-1eccc6c3ecb64d0a739353c6d8f350d9a5a2a4ef9e6878c9483bac7a2a35123e  install.sh
+6462d3a106ffb01e08963e14afe292a8b8161d10d0deff41e26d9c8305ac20a7  install.sh
 a5dabf87c2d1f77707b42f8a53fa88ef55e190887ca4d3b01f2534470aa4756f  package-lock.json
 f30231f1365216ea7cbb0efd02075b1c2727027e90fa1793e8d1809d832a82af  package.json
 f773c630ffcbbeb86d876f0935bb489ac78d1511de69299783e653f32c21c274  plugin/d2d-panel/README.md
@@ -313,8 +313,8 @@ db3273690cd29eff2eaf661e430a9378f8ff14f4020cf9679f40c865a3924b8d  plugin/pentest
 0ce61f554b4106c6266221a7d23f2a2caba2f93cef04dd412abfb4082b926968  plugin/pentest-dsh/har-capture.mjs
 7c0492dd0ae80e0b8e938f8cadc61d51b193b4135cb9df4a6f00ea456c5dd5d0  plugin/pentest-dsh/hook-guard.mjs
 24e9976ccfb2d9a5b42dae2742550361f3d0bc48cbca6ca9356e9d4433117f6e  plugin/pentest-dsh/index.js
-bc7cf2d9e401f377f5ef18baddcba7ed3216279ec71b3861156b6554203cbb74  plugin/pentest-dsh/package-lock.json
-3fa29c4154cd19e631693d36532087bc2ccfcfa06462b1e2774f8dff1cdcd824  plugin/pentest-dsh/package.json
+d900310b20ec808454361a289fbce0def17343257215e40ff09ffbd8171ab87e  plugin/pentest-dsh/package-lock.json
+91d72703edc50c9b7be08075ac6fa1bc49043c220e8b6d0e2bfd6c80d602e201  plugin/pentest-dsh/package.json
 0b8a982ab9ca5d6ec17a716d6ea5ae7a9a9d9d650cc2782cc59e74bf525349eb  plugin/pentest-dsh/planner.js
 c7fc4dd56b3ef712e6199fa8141bd395d1719e4c79a5d2b10bbc538d2a805f81  plugin/pentest-dsh/report.mjs
 c4d629ccb81da95f5a3fcb0500fc68225c38e087dc3e9f572f61d89008963fba  plugin/pentest-dsh/roles/README.md
@@ -521,7 +521,7 @@ ef99677b0065228a6476cef5edd1d76dcc4d0fe34f7d4a4d2d5269a5f0fa791b  plugin/pentest
 5b12dbaa5fce35c44ff7b6921140b1481d7b5b1bc1f2ca91f0d210c3d3cf6e26  plugin/pentest-dsh/test/trust.test.mjs
 fb9f747b85fb13cc96d6b04833a73729c38086b827696fe4a980d2f384052e0c  plugin/pentest-dsh/test/validator-gate-status-guard.test.mjs
 aa00a0af9f329c6fbdcc27f5cb9bf31563228493052ef9815437ba9f05e54918  plugin/pentest-dsh/test/validator.test.mjs
-77b79f1b232cba31d884e9840b6485c9dba398da67b8a7a0a4e5d4e77d4777d0  plugin/pentest-dsh/test/verify-dsh-version.test.mjs
+a205bbeb765c41e92a77cdc7bd9239b041ee44376ea9b860162c5d89c4f41a9e  plugin/pentest-dsh/test/verify-dsh-version.test.mjs
 4321413844e4cef8a2cf68ebd1c6801ce56312922716a6a0b2ad775831a613db  plugin/pentest-dsh/test/verify-pipeline.test.mjs
 65e2fdc4c697e026d3a5f1266cc12493329801b8f76056d7d4050b84e1dad631  plugin/pentest-dsh/test/verify-verdicts.test.mjs
 09d75d881b66e29cf0cd5862a7289c5ad9982385028bfc59a5ceaf57d1f05829  plugin/pentest-dsh/test/wf-assemble.test.mjs
@@ -621,7 +621,7 @@ b51c830151ed3da811f0383e334ad290b8151dbe548b52bd8407820337ad480b  scripts/ops/re
 b05d275f5f6c14ce366ede86ce1e617e27e7c55cf7c1e4ed7bacf437e587328c  scripts/ops/stability-view.mjs
 df24f94b848ed5230c9bc9ebd6219155052a1e7d82e4fd3fa040017ef5537b15  scripts/ops/start-all.sh
 08edc69005b2e4bd7afd5a5f840e116752921b477c4a14ea0ddfe4483a9cafc2  scripts/ops/unfreeze-findings.mjs
-fc2ce1f8a6da8eb48f202809aded0ba5cec1ac334d46bfcc94257e78967286e7  scripts/ops/verify-dsh-version.mjs
+8c6ee4acaaefcaa14d76b03c79e6db2b443f74dacf3f017721c97f1d0e0a87b0  scripts/ops/verify-dsh-version.mjs
 09631c0278613eadb0500f2f9c113983ed630f882c82cff05cef1b8ef37c297f  scripts/ops/verify-main.mjs
 7e43a9bb8b4dcb0ba58b46aa3b2e24f8d23541ad9d634ac233651437edc3d3c4  scripts/recon/autofeed.mjs
 9bf912941b64a1af7555adefea1a8a8ad63a49f4eef7466e14fa2f9e0b5cb736  scripts/recon/collect.mjs
@@ -735,61 +735,22 @@ f60984379c43720074d7cab69f7e68d2cf0bc8ff34ec1788c88d7e6d289118b4  阶段3-实战
 # scripts/ops/verify-dsh-version.mjs --with-manifest 本地校验(缺失/不匹配→告警)。
 # pin 变更后重新生成: 删旧段(本 marker 至 end marker)→ 下述命令输出追加:
 #   node scripts/ops/verify-dsh-version.mjs --emit-manifest-section >> manifest.sha256
-#20dd3afcc9bf7cd12e3a98cc6fb2f6f1aa0ba22f7fac222fbcf5187776982e55  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-agent/package.json
-#8673b5cfadfbb6e6ce0bcb341d0ea2877adc2986eab1c2b6c8baf32726534c92  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-agent/lib/index.js
-#2029b9ca3fabb5527210842d7a747d5847fa08bd7ec9b86a2513a85513335904  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-agent/lib/types/index.d.ts
-#d7ca17b59abc24e2d7ecd7f3db64fd2dbb1eac183c62a6004ae70333d62d8df3  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-llm/package.json
-#8e541fc98a11897706a122fde1db42f8b2a41b3b354ba3fcb932e9a16929ac6a  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-llm/lib/index.js
-#895a2d357b3da2d2ec18eada1271274d43169acaa6591d57bb6e84878e1b88fe  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-llm/lib/types/index.d.ts
-#51e2e04fd599b43306b88f42fbb2f5efb8f67d2be5223f29bf5f0fe82a8ad7f1  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-mcp-client/package.json
-#64dfc9127a47d9d453d72022b47d3b8d8a5c82cad756ac1114b09faf1a956120  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js
-#a1b8499d30fe19a69d70c5332e7d447e87496e55b67f8ab25e5bb10021cc5596  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/types/index.d.ts
-#18ebb957b762d7e2423f6650f629ad7b67daa233384e58d4c1a5576b5d919f52  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-session/package.json
-#6fad466aa1f7aa64bfa038681ead5721f66c88e9891e25d357d2b8edbccd5494  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-session/lib/index.js
-#630a9d1d3ab5bdf6fdbf61be498d2cfe909e46170858c45bc0455608ff4d91a1  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-session/lib/types/index.d.ts
-#1c5070df3ef30c939c4006afcad0184ffa1d4d9e9b23c88df8d9fe32e1e75514  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-subagent/package.json
-#5aad8aadee1879f1e8a878431630f885adbe6f9ee9cb1832838abbc56bc1fbea  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-subagent/lib/index.js
-#8c14f1b72c4ef02650ca3903818328e241712273325367d73134abfc1ba4d33d  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-subagent/lib/types/index.d.ts
-#fe2268802ba2d9259e413464e9ab0411440a81904785a2fee78f68a39ad30655  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/package.json
-#1889cbf718d64518dd83245d4dba1e1f080b2c5326259c3ed5b1be7a7666a2bd  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js
-#f0974dff368ad29e71db935ae9b60998cc1b743a1e5b4c39dd0762002b5d84f1  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/lib/types/index.d.ts
+#8a9b889730324af73199478b0b146d149427d3c4abb6befd758fbef29660a813  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-agent/package.json
+#337db845f34d05255be899166299be01c56b0d92c46dddcf2b7f07eafafd6587  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-agent/lib/index.js
+#b3ccd50ca4becf6b27667bf1cefe69ef268d5d1d119b6d75f172758893236958  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-agent/lib/types/index.d.ts
+#192eb8d7878dc95aae830f9344f0626371f68d286eb62f19485dfa5c2975d3c9  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-llm/package.json
+#12f852f21227ccd1fdff34d7bbb88a689a3a6cb513507449cc64fbb1b49848ac  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-llm/lib/index.js
+#bbced9e01f5b2d648f4e41294e6e57387e1e34bf21f0a7b6ba32d913d20f2d55  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-llm/lib/types/index.d.ts
+#fbcc1b45b1b48c42289cd866eaa0febb9d3c2d8d986c9de528eaf6ca6bf0f6e9  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-mcp-client/package.json
+#2b75e7f32dd32674cc634eaadd62d51a2686c38eafc5cf9504089472cb39cd5b  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js
+#644fcd260b2583b5cca923b8712ee5f0490e2b1753e63a07539a06fdb3edd0d7  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/types/index.d.ts
+#8c74e784d61094141be272215385b605be75f9e9294b001120f639c37e9f6238  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-session/package.json
+#ccaca187d20608386bd1d1d0e6b6dbff0b34d78350d99f53abd126e551cc43f1  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-session/lib/index.js
+#39eeab7e660918c94351a917037a8daef60fd3206015b49d0f777d79530b8b07  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-session/lib/types/index.d.ts
+#6e8c3cdf5b0ee6db56684b810289f1f137ab18a097f1fbfbdcf044a0d7ba3602  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-subagent/package.json
+#08166fa893b8634cc4f1ff4554251aefb8bdd25623ae2479f950c31475745509  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-subagent/lib/index.js
+#7e0b5523829609a5262abc53b4f8c3082291f0b298b860ad1889726bd5945d24  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-subagent/lib/types/index.d.ts
+#05a2f829deeddc8c41c8a9d6ef6f4751a4d387c0fbde0b9c3c190c9e05be80f0  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/package.json
+#836457f3df579106bf98dd8ce63771e0648531f2a55a03803b79841a60d7b1b2  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js
+#17fd1bf1f5bed10b2cf3dc0f01cfdce4797a2c426ece77acc4a988d85bbfa592  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/lib/types/index.d.ts
 # --- end node_modules ---
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
