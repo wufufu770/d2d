@@ -1103,3 +1103,23 @@ CLI 缺失守卫）。注释行先剥离再断言——本块注释里就写着�
 **测试**：pytest **466** / mocha **2364 passing + 2 pending + 0 failing** / panel **156** /
 node:test **48**。**版本**：pentest-dsh 2.0.6→2.0.7。开放项 #43 销账，#29 同批在表内标记已修，
 #46（teardown 挂起）本地三次全量未复现，保留观察。
+
+### FIX-43b 面板宿主同款加固 + 打包面收口（同批追加）
+
+- **同款缺陷**：`plugin/d2d-panel/lib/host/index.mjs` 的 X-Ring 编排 spawn 已用
+  `process.execPath` + `existsSync(script)` 守卫，但**没挂 `error` 监听**——面板宿主与
+  dsh web 同体，一次 spawn 异步失败就是整站失联。补 `child.on('error')` 降级记因，
+  并在 spawn 后关闭父侧 logFd 副本（原来每次请求漏一个 fd）。
+- **打包面**：面板 `files` 原含 `scripts/`（build-client/lint 属开发面）与 `test/`
+  ——发布包把测试一起发出去。收窄为 `lib/` + `cordis.patch.yml`；
+  `npm pack --dry-run` 实测 40 文件、零 test/scripts 泄漏，`lib/client.js`（构建产物）
+  与宿主入口仍在包内。
+- 面板版本 0.7.8→0.7.9（lockfile 同步）；panel 测试 **156/156** 全绿。
+- **#42 workitems 摘要口径对齐**：面板 host 的 `summary` 键写成 `shadowed`，而自增循环按
+  `w.status`（`eval_shadowed`）取键 —— 影子单在摘要 chips 里恒 0，左侧列表头却把它们算进
+  「待人工」，两处口径打架。键名改回状态机词表原名后自增即命中，chips 标签由
+  `WI_STATUS_LABEL` 直出（`影子 N`）。
+- **#31 面板 xring-start 仓库根推导**：路由原写死 `D2D ?? ~/d2d`，仓库不在 `~/d2d` 时必然
+  `script-missing` 500（此前测试靠夹具注入 D2D 绕过）。改为**先模块相对位置推导**
+  （`lib/host` 往上四级，与本文件 report-export 定位 CLI 的方式同源），显式 `D2D` 仍优先 ——
+  既有部署行为不变，git checkout 直接跑不再需要设 D2D；`npm test` 不设 D2D 也 156/156。

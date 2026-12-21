@@ -1405,6 +1405,14 @@ test('host 路由 xring-start: 校验分型(400 target/scope/预算) + 单活跃
   assert.ok(a.includes('--record-root') && a[a.indexOf('--record-root') + 1].includes('xring'), 'record-root 指 DATA_DIR/xring(面板可见)')
   assert.ok(a.includes('--skip-reset'), '非 DVWA 靶默认跳过重置')
   assert.ok(spawned[0].opts.detached === true, 'detached(宿主重启不牵连)')
+  // #31: 不设 D2D 时仓库根按模块相对位置推导(原缺省写死 ~/d2d → 部署不在 ~/d2d 时必 script-missing 500)
+  delete process.env.D2D
+  const spawned2 = []
+  _setXringSpawn((cmd, args) => { spawned2.push({ cmd, args }); return { pid: 4322, unref() {} } })
+  const ok2 = await driveRoute(handler, 'POST', '/d2d/api/xring-start', { target: 'https://demo-src.com', scope: 'demo-src.com', maxHours: 1 })
+  assert.equal(ok2.code, 200, 'D2D 未设时仍能定位仓库内 first-run.mjs(不再依赖 ~/d2d)')
+  const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..')
+  assert.equal(spawned2[0].args[0], path.join(repoRoot, 'scripts/xring/first-run.mjs'), '脚本路径按模块相对位置推导')
   // 环境恢复
   if (prevD2D === undefined) delete process.env.D2D; else process.env.D2D = prevD2D
   _setXringSpawn(() => { throw new Error('test-scope-only') })

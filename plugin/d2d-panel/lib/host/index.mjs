@@ -8,6 +8,7 @@ import { buildSnapshot, createGraphdQuery, readHostToken, readFleet, writeFleet,
 import { validateStartRequest } from './start-policy.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
+import { fileURLToPath } from 'node:url'
 import { spawn as _spawnImpl } from 'node:child_process'
 
 // E46-XR: X-Ring 手动启动注入面(测试替换 spawn/记录面读取; 生产=真实 spawn+readXringRuns)
@@ -255,7 +256,10 @@ export function apply(ctx, config = {}) {
         if (req.method === 'GET') {
           let items = []
           try { items = JSON.parse(fs.readFileSync(wiFile, 'utf8'))?.items ?? [] } catch { items = [] }
-          const summary = { shadowed: 0, needs_human: 0, assigned: 0, done: 0, rejected: 0, total: items.length }
+          // #42 修正: 键名必须与状态机词表同名(eval_shadowed), 否则下面的自增命中不到——
+          // 原先写 `shadowed` 导致影子单在摘要 chips 里恒 0, 而左侧列表头把它们算进「待人工」
+          // (两处口径打架)。键即状态名后, chips 的标签直接由 WI_STATUS_LABEL 给出。
+          const summary = { eval_shadowed: 0, needs_human: 0, assigned: 0, done: 0, rejected: 0, total: items.length }
           for (const w of items) if (summary[w.status] !== undefined) summary[w.status]++
           return send(200, { ok: true, summary, items })
         }
@@ -579,7 +583,10 @@ export function apply(ctx, config = {}) {
         const x = _xringRead({}, fs, process.env)
         if (x.activeCount > 0) return send(409, { ok: false, error: { code: 'already-active', message: `已有 ${x.activeCount} 个活跃 X-Ring run — 先 CLI stop(node scripts/xring/cli.mjs stop <runDir>)或等预算熔断` } })
         const dataDir = process.env.D2D_DATA_DIR ?? `${os.homedir()}/.d2d-data`
-        const d2dRoot = process.env.D2D ?? `${os.homedir()}/d2d`
+        // #31 修正: 仓库根优先按模块相对位置推导(与本文件 report-export 的 CLI 定位同源 ——
+        // 本包与 scripts/ 同在仓库内, lib/host 往上四级即仓库根)。原缺省写死 ~/d2d,
+        // 仓库不在 ~/d2d 时必然 script-missing 500; 显式 D2D 覆盖优先, 行为对既有部署不变。
+        const d2dRoot = (process.env.D2D ?? fileURLToPath(new URL('../../../../', import.meta.url))).replace(/\/$/, '')
         const script = `${d2dRoot}/scripts/xring/first-run.mjs`
         if (!fs.existsSync(script)) return send(500, { ok: false, error: { code: 'script-missing', message: `编排脚本缺失: ${script}` } })
         const logFile = `${dataDir}/xring-start-${Date.now()}.log`
@@ -591,6 +598,10 @@ export function apply(ctx, config = {}) {
           detached: true, stdio: ['ignore', logFd, logFd],
           env: { ...process.env, P2P_HOST_TOKEN_FILE: process.env.P2P_HOST_TOKEN_FILE ?? `${os.homedir()}/.config/d2d/host-token` },
         })
+        // FIX-43 同款: spawn 失败是异步 'error' 事件, 未挂监听即未捕获异常打死 dsh web
+        // (本宿主进程与面板同体, 一次派发失败就整站失联)。降级为记因, 前端拿 pid=null。
+        child.on?.('error', (e) => console.error('[d2d-panel][xring] 编排启动失败(已降级):', e?.message))
+        try { fs.closeSync(logFd) } catch { /* 父侧副本尽力关闭(子进程已 dup) */ }
         child.unref?.()
         cache = null
         return send(200, { ok: true, pid: child.pid ?? null, log: logFile, note: `已拉起 X-Ring 编排(detached, 30s 内记录面出现 run) — 记录面 ${dataDir}/xring; 停止: node scripts/xring/cli.mjs stop <runDir>` })
