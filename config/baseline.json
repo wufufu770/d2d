@@ -1,9 +1,9 @@
 {
  "updatedAt": "2026-12-22",
- "batch": "B2 dsh 插件规范收口批（files/peer/engines）",
+ "batch": "FIX-43 retest 派发宿主安全批（#43 销账）",
  "pytest": 466,
  "mocha": {
-  "passing": 2361,
+  "passing": 2364,
   "pending": 2
  },
  "panel": 156,

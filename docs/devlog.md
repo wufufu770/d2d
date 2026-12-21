@@ -1076,3 +1076,30 @@ approvals/tier-approval 词表均未改）。
 
 **测试**：pytest **466** / mocha **2361 passing + 2 pending + 0 failing** / panel **156** /
 node:test **48**。**版本**：pentest-dsh 2.0.5→2.0.6。
+
+## FIX-43 retest 派发路径宿主安全批（2026-12-22，用户全面授权；销开放项 #43 P1）
+
+**事故本体**（深色批登记）：`workitems.json` 一落地就被 reconcile 消费，`kind='retest'` 的工单
+触发自动派发复测——派发点写的是 `spawn('node', [cli, …])`。dsh web 由 systemd 启动时 PATH
+里没有 node，spawn 立即失败；而 **spawn 的失败是异步 `'error'` 事件，try/catch 抓不到**，
+未挂监听的 ChildProcess 抛未捕获异常 → 整个 dsh web fatal 退出，8899 失联。
+
+**三层加固**
+1. **解释器换 `process.execPath`**（root cause）：不再依赖 PATH 里有 `node`——宿主用什么解释器
+   跑插件，子进程就用同一个。`pentest-study` 的 spawn 同款一并改。
+2. **挂 `child.on('error')` 降级**：记因 + `wiDispatched.delete(id)` 撤销去重占位，下轮 tick 重试
+   （否则一次失败就把工单永久丢在 assigned 之外）。study 侧同样挂监听。
+3. **CLI 不在位提前跳过**：`existsSync(cli)` 不成立即记日志并 `continue`，不 spawn 死路径——
+   插件按 npm 包分发时 `scripts/` 不在包内（本仓 `files` 白名单亦不含它），这是可预期的部署形态。
+
+**宿主自启侧复核**：`scripts/systemd/d2d-dsh-web.service` 本就 `Restart=on-failure` +
+`RestartSec=3`，当时「无重启」是因为 dsh web 是手工启动（非 systemd 单元）。故不新增 supervisor，
+只把开放项描述里的「dsh web 加 supervisor」按实测修正。
+
+**守卫**：`test/workitems.test.mjs` 追加三例源码结构守卫（派发点用 execPath / 挂 error 监听 /
+CLI 缺失守卫）。注释行先剥离再断言——本块注释里就写着事故形态 `spawn('node', …)`，
+裸正则会自伤。
+
+**测试**：pytest **466** / mocha **2364 passing + 2 pending + 0 failing** / panel **156** /
+node:test **48**。**版本**：pentest-dsh 2.0.6→2.0.7。开放项 #43 销账，#29 同批在表内标记已修，
+#46（teardown 挂起）本地三次全量未复现，保留观察。
