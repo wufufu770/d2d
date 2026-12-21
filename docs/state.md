@@ -7,7 +7,8 @@
 > “自动生成区”指形态与纪律——口径固定、禁止手工誊抄、不跨批拼凑，生成脚本化归后续批。
 > 口径：测试基线 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`（CI 同款）/
 > panel `npm test`；HEAD 以 `git log -1` 实测为准；CI 绿以分支 push 为准。
-> 以下底账时点：FIX-43 批（2026-12-22，retest 派发宿主安全，开放项 #43/#29 销账）；
+> 以下底账时点：FIX-43/FIX-43b 批（2026-12-22，retest 派发宿主安全 + 面板宿主加固，
+> 开放项 #43/#31/#42 销账、#29 标已修）；
 > 前序 B2 批（dsh 插件规范收口：files 白名单/peer 声明/engines）、FIX-29 批（bash 门补 await）；
 > XRN/EXP/DOC/AUTO/CFG 批（2026-12-21，B6→B8+B1+B2 一次推进）；
 > 积压清账=BASE-1（2303ebf）、供应链清障=SEC-1（df7538f）、报告/派发/存储池=REP-EFF-POOL
@@ -24,8 +25,8 @@
   [ahead 6=d2d-mods 插件移植，非 dependabot]——**LBD-1 定性=研究资产挂起**（移植面
   归 dsh 生态，不合入 main；token 采集工程销账方向=归 mods 移植随其批次承接）；
   回滚点由 tag 保留：control-v1~v3 / honest-baseline / pre-team-arch / archive/*）
-- 工作树：**干净**（BASE-1 基座批 `2303ebf` 已落库 58 改+15 增；SEC-1 批 `df7538f`
-  在其上落依赖升级；两批均已推送 main；`git status --short` 无输出）
+- 工作树：**干净**（BASE-1 基座批 `2303ebf` 落库 58 改+15 增；SEC-1 批 `df7538f` 落依赖升级；
+  其后 FIX-29 / B2 / FIX-43 / FIX-43b 四批依次叠加并均推送 main；`git status --short` 无输出）
 - CI：**本批 push 后四 workflow 全绿**（ci / gates / align / dsh-compat）。ci 的 mocha 已由
   AUTO-1 拆为 **4 片 matrix 并行**（CFG-1 批实测 681/574/526/572=2353，与全量基线逐项一致；
   后续批全量增至 2364，分片按 `(NR-1)%4` 切片自适应；单命令曾逼近 10 分钟门禁）；
