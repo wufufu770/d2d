@@ -1041,3 +1041,38 @@ node:test **48**。**版本**：pentest-dsh 2.0.3→2.0.4。
 守卫），证明「激活下游链」零回归；pytest **466** / panel **156** / node:test **48** 不变。
 **版本**：pentest-dsh 2.0.4→2.0.5。禁区零触碰（`checkBash` 契约本体、scheduler.js 区间、
 approvals/tier-approval 词表均未改）。
+
+## B2 dsh 插件规范收口批（2026-12-22，用户全面授权：需求④「所有功能都是 dsh 原生那种感觉」）
+
+**背景**：用户第 ④ 点要求 d2d 以 dsh 原生插件形态交付。上一批已把端口收编到 `config/endpoints.mjs`；
+本批收口包描述面——`files` 白名单、依赖声明形态、engines。
+
+**files 白名单（两头都错，一次修完）**
+- **六个幻影目录**：`dsh-bridge/ osint/ crypto/ credentials/ data/ home/` 全部不存在于磁盘，
+  却一直躺在白名单里——列表看起来「这些面也打包了」，实际是死项。
+- **五处真实运行时面漏列**：`workitems.mjs`（`index.js:708` 动态导入）、`har-capture.mjs`
+  （`validator.js:28` 静态导入）、`caps/`（`scheduler/fingerprints.mjs:13` 以模块相对 URL 读种子）、
+  `config/`（resolve/注入模式/prompt 预算）、`export/`（导出框架 manifest）。
+  这类漏列正是本仓有先例的事故形态（`hook-guard.mjs` 曾被 hook 入口引用却未入白名单，装包后断链）。
+- 实测：`npm pack --dry-run` → **133 文件，test/ 与 node_modules/ 零泄漏**，
+  `caps/error-fingerprints.json` / `cordis.patch.yml` / `config/resolve.mjs` 均在包内。
+
+**依赖声明形态对齐官方插件约定**
+- `@deepseek-ai/dsh-*` 由 `dependencies` 迁至 **`peerDependencies`（宿主提供）+ `devDependencies`
+  （本地测试/CI 安装）**，与官方包同构（实证 `node_modules/@deepseek-ai/dsh-agent/package.json`
+  自身即 peer+dev 双声明，第三方库 zod 才放 dependencies）。留在 dependencies 会让插件内嵌
+  第二份 dsh 服务实例，cordis 服务容器出现两套注册面。
+- 顺带补上**原本完全未声明**的 `@deepseek-ai/dsh-user-approval`：`scheduler/approvals.mjs:373`
+  动态导入它（flip approval policy），此前只靠 dsh-tools 的传递提升，装包环境不可靠。
+  → pin 面由六包变七包，manifest node_modules 段 18→21 条。
+- **连带修复**：`scripts/check-dsh-compat.sh` 的 `PINNED_VER` 原为单读
+  `dependencies['@deepseek-ai/dsh-agent']`——迁移后会拿到 `undefined`，pinned 通道整体失效
+  （dsh-compat workflow 会静默装空版）。改为三段合并取值。这是「改声明形态」最容易漏的暗接线。
+
+**其他**
+- `engines.node >= 22`（与 dsh-compat 最低支持轨一致）。
+- 新增 `test/pkg-files.test.mjs`（5 例）：files 无死项 / **运行时文件全覆盖**（打包面 ⊇ 磁盘运行时面，
+  排除开发面） / URL 装载资产在包内 / peer 声明不得落回 dependencies / devDependencies 与 peer 同步。
+
+**测试**：pytest **466** / mocha **2361 passing + 2 pending + 0 failing** / panel **156** /
+node:test **48**。**版本**：pentest-dsh 2.0.5→2.0.6。

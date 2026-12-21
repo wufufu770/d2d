@@ -42,7 +42,7 @@ ab772d3d3b1739a61d00ef58ec61138f2b089896bb3041aa363fb72c99db83da  assets/wordlis
 d826f0315c006a88075e09a3fad96f5139916aedc154b6177a0dfc7c0755a0b8  brain/seed/skill-samples/dvwa-upload-chain.md
 0160d4f5e147de40cf471e745a895f756d6cc0b6009f6f8d9a629554caaf09c4  brain/seed/skill-samples/spa-auth-bypass-replay.md
 018a5350e9fdd5e1755fd445352cdd0efb8c2fc8f151bcd7c73eed273c7ace95  brain/seed/v0-techniques.json
-57bbd1eb577f3810a8d6915fe6341f12bee2044547659900f537598e96b052c2  config/baseline.json
+566bb402a1bdfff62baa779933495a81becab91e6a9e0f61fb3647bc6b620f76  config/baseline.json
 b2c4f7bf1a202bfdd7b8f871d8f6dd024b4df813f562edeebda7ef4f8e0b31e7  config/caps.example.json
 d570f867be663aaf84c711e0334b9851f7056771cc890779be0f013e0461e227  config/curate.json
 00c059a1ffaa3f8602aad2d92b26025bf5764860acaa68a8b1c0dfd439a4c4de  config/endpoints.mjs
@@ -68,7 +68,7 @@ b2bd6a990f57083ac90d7031866fff742a117172a3d14faa3f2d06e6d2be6623  docs/clean-rep
 52703ee967dacb5cf0061bb8f899cd5666701beafc49d55ec84a53d24e842bac  docs/coverage-baseline.md
 72292a206a0639cc4f82668b6a88c15436da0f2628595417a44d0b6584990df6  docs/decision-archive.md
 bd82478975fb3a589e24b7c736c8ab38fedf823eabf528c799d4543247511803  docs/design-1.1.0.md
-2a8624ccbb8522d27867ac923d09f712b3614c0a9c33dc82f70286e8dfcce8a0  docs/devlog.md
+72606660ccf75a4ec0f12220bee4845370c23b916ba812ddc3f1325e6d20a79d  docs/devlog.md
 07cabad6247d4aa0391f164f8d73749e0a08d2b6f8286e346862ccb85fa98650  docs/do-not-touch.md
 d84a0ab98255c88f32c59adf82cb93a506375cea25e0c307178f19ff8a020dd2  docs/dsh-sidebar-compat.md
 985359128c3a63d99962a9d815c642e6bd8e83c8a294cec3a789e415eb0d2650  docs/e34-debt-ledger.md
@@ -125,7 +125,7 @@ f60984379c43720074d7cab69f7e68d2cf0bc8ff34ec1788c88d7e6d289118b4  docs/stage3-ac
 45d12c92a40df7c82746686a5e9b91b6611aca5db38255c5e544cef39b3a97a6  docs/stage6-batch-plan.md
 a567b8b017fd858a95a39ee3bbb2967aefc4fa2e8cbeca591b5fdd9b2f17881c  docs/stage6-finale.md
 191298386eebd8cb6bdf9028e8f24808aee20d8b7363ef3510d56f8d1be4acdf  docs/stage8-closeout.md
-9c1dea6bc63150a7d9e6eed651de4c3ee2e4b02b125e913943081bdd386a4fea  docs/state.md
+a749253e27335d6496787639cf8b22cb5f0a688cc4dfaba4d217b0ad11d2b287  docs/state.md
 0039cfb03b82b0e8f561baa93e7c77edd7b41139d8dbf37f45cd4ee093d39f28  docs/t3-3-finale.md
 ab0bf503a34c407a9135ae2bbf03e8dcda6da3e6e3028e20d1642539cbbb2b60  docs/t3-3-plan.md
 c6731720cdcf5c1532fb2f0d0022fea91914be9048ac2a7841d331a5817509d2  docs/t4-2-storage-decision.md
@@ -265,7 +265,7 @@ a5c3c1ba84f3f18bb5de918aeccabe5960b535583cd9ee2da348a3603b794eea  plugin/d2d-pan
 892679baed2d1750b0f98815330588aef35620c9769587ad6323bdd58a65cf83  plugin/d2d-panel/test/route.test.mjs
 af0be52755fcb36276035c21ab4bd4189bf774b2e0fe8cb0d93a6655e5365101  plugin/d2d-panel/test/snapshot.test.mjs
 104e9b58c474aaff20a07f2b45101904eac26892e09fa375a0a7a002cc3b7b07  plugin/d2d-panel/test/start-policy.test.mjs
-54e708cdaf539ccd6d3ab1cdf2f9e734237ee012dbb52cbf2f5260f86c57a1d0  plugin/pentest-dsh/README.md
+e08cb66c725086b43a9b0b0cae7f10083bdf749cf3108b71e2dfb95f1ab4e544  plugin/pentest-dsh/README.md
 541cbb48099a45c2305aeb5ce3ad7a08c200ad288db12072d55c05f50915530c  plugin/pentest-dsh/adapter-dsh.mjs
 559027dfb0b680dbd9e0fda9830176f66b9b598c110b58c7ecbf44e1aa99eba0  plugin/pentest-dsh/adapter-inprocess.mjs
 829c53d2961b11be94034eb40275717085e6a83b09dc032a1b4b9194d79c0eb7  plugin/pentest-dsh/caps/error-fingerprints.json
@@ -318,8 +318,8 @@ db3273690cd29eff2eaf661e430a9378f8ff14f4020cf9679f40c865a3924b8d  plugin/pentest
 0ce61f554b4106c6266221a7d23f2a2caba2f93cef04dd412abfb4082b926968  plugin/pentest-dsh/har-capture.mjs
 7c0492dd0ae80e0b8e938f8cadc61d51b193b4135cb9df4a6f00ea456c5dd5d0  plugin/pentest-dsh/hook-guard.mjs
 00a5c8643f4e572fe3fee6569ca472e728f20508d3e5c363c2da2629bad0be34  plugin/pentest-dsh/index.js
-d900310b20ec808454361a289fbce0def17343257215e40ff09ffbd8171ab87e  plugin/pentest-dsh/package-lock.json
-1d0494bcf23221e023e37028cdbdd7f96a99fc53ed7ce4443dc98aa73d6bc462  plugin/pentest-dsh/package.json
+e29c07ba7bc33194133d1eff141be52db3b0d76fc1507ea7e2019975b69ba10d  plugin/pentest-dsh/package-lock.json
+662476471c191b3eeed4621ccb2a985d5ef0a8ca8036e4f794d0f6bd598d84e9  plugin/pentest-dsh/package.json
 0b8a982ab9ca5d6ec17a716d6ea5ae7a9a9d9d650cc2782cc59e74bf525349eb  plugin/pentest-dsh/planner.js
 a407947a106dfd400f6d5974effae889a126e0477e288a75bb6d2390d8584b22  plugin/pentest-dsh/report.mjs
 c4d629ccb81da95f5a3fcb0500fc68225c38e087dc3e9f572f61d89008963fba  plugin/pentest-dsh/roles/README.md
@@ -487,6 +487,7 @@ a294bcea333e7786315f03c815aa0d8efb7e093d85aaec4e174830375c8ca405  plugin/pentest
 86c49e92bb4dcf0234cf2d9ee2d7f8721d72e0dc45952e066157b0b3d7702d8a  plugin/pentest-dsh/test/p2p-graph-read-token.test.mjs
 2cdaec1a19e121781b538e9b9a7e5816f35b90fc24af7619299c7b19fd79a5e5  plugin/pentest-dsh/test/pentest-command.test.mjs
 aa0d16bb4e8ca17a1912bd0e1a877342c5bcb80a11e5de791b002d7e2f446f63  plugin/pentest-dsh/test/pivot.test.mjs
+3075c5af5d63c7c379344770d058dd7d7012a787c305143678430d434079fbab  plugin/pentest-dsh/test/pkg-files.test.mjs
 8eb5cef8391fe107d58c48a3c2d3b2b695f37097b219d366839241089e97c97f  plugin/pentest-dsh/test/plugin-packaging.test.mjs
 e933a2db7539b0870f5b4cd66dfe37d1a7bc13333b81b400b4c0a3a81f04f564  plugin/pentest-dsh/test/pool-janitor.test.mjs
 3a98640faa5b7fda0b07ad452b82718f9842dbf14cd6572cc9aec482977d7a12  plugin/pentest-dsh/test/post-execute-gate.test.mjs
@@ -530,7 +531,7 @@ ef99677b0065228a6476cef5edd1d76dcc4d0fe34f7d4a4d2d5269a5f0fa791b  plugin/pentest
 5b12dbaa5fce35c44ff7b6921140b1481d7b5b1bc1f2ca91f0d210c3d3cf6e26  plugin/pentest-dsh/test/trust.test.mjs
 fb9f747b85fb13cc96d6b04833a73729c38086b827696fe4a980d2f384052e0c  plugin/pentest-dsh/test/validator-gate-status-guard.test.mjs
 aa00a0af9f329c6fbdcc27f5cb9bf31563228493052ef9815437ba9f05e54918  plugin/pentest-dsh/test/validator.test.mjs
-a205bbeb765c41e92a77cdc7bd9239b041ee44376ea9b860162c5d89c4f41a9e  plugin/pentest-dsh/test/verify-dsh-version.test.mjs
+623cee85e504779f80c52e2bcd42abb4cd530bddfec50cfb91040ca7a73d42f6  plugin/pentest-dsh/test/verify-dsh-version.test.mjs
 4321413844e4cef8a2cf68ebd1c6801ce56312922716a6a0b2ad775831a613db  plugin/pentest-dsh/test/verify-pipeline.test.mjs
 65e2fdc4c697e026d3a5f1266cc12493329801b8f76056d7d4050b84e1dad631  plugin/pentest-dsh/test/verify-verdicts.test.mjs
 09d75d881b66e29cf0cd5862a7289c5ad9982385028bfc59a5ceaf57d1f05829  plugin/pentest-dsh/test/wf-assemble.test.mjs
@@ -586,7 +587,7 @@ ff80971790cf408ca28da16769507242876bcd9bfdbc84cc49598bfea0d2fb14  scripts/browse
 da2339254359fb9ffc07dd709b97d4bf106264cfd76227ef34da35cf06a099d5  scripts/browser/site-patterns/README.md
 9b6f1ee65bc3db74f34280fc56f12f602ebf3365c1f4007dd4eb147a5588a3e4  scripts/browser/site-patterns/demo-shop.example.md
 9a89281f238f3c62a68bc343d1d028a8ad86c17f509e1141216ba56695bc33fc  scripts/browser/site-patterns/demo-src.com.md
-0db7b568476690b0fa69d873c2ed6428317cad35fb9d818bb2b2764d6356c1ee  scripts/check-dsh-compat.sh
+066f9a9317639a371caac94c54c5c3143f1b18cc3f91d05f028c7dffc581a9e4  scripts/check-dsh-compat.sh
 00ecdad1a1d08cd78292d8ac81c447484956ca75ee365540dae90b12243d6ab7  scripts/e2e/run.mjs
 16c868d3f35ee202d64b566e7d3a899bdf7eb913db1c28be3c9a33e47b9c786a  scripts/engagement-run.mjs
 1d1e5110467a39f4703712bfaa859d1559ec6e5ad86b9e0c8054d3d3bb5059f0  scripts/gateway/egress-gateway.mjs
@@ -634,7 +635,7 @@ b51c830151ed3da811f0383e334ad290b8151dbe548b52bd8407820337ad480b  scripts/ops/re
 6047bdd938c6eae86dc2c1058e1a13a9d958c8b4cd8d9bbd1a4c5388d98c2061  scripts/ops/stability-view.mjs
 df24f94b848ed5230c9bc9ebd6219155052a1e7d82e4fd3fa040017ef5537b15  scripts/ops/start-all.sh
 ccff85b33a78ba264966b7c1e0483102aca2f671ead7c0b4f691eff78cb644d0  scripts/ops/unfreeze-findings.mjs
-8c6ee4acaaefcaa14d76b03c79e6db2b443f74dacf3f017721c97f1d0e0a87b0  scripts/ops/verify-dsh-version.mjs
+3191b61641bb8a91cab916a01c55910de0eb2750e953f00c9c76c85d52bbb0df  scripts/ops/verify-dsh-version.mjs
 09631c0278613eadb0500f2f9c113983ed630f882c82cff05cef1b8ef37c297f  scripts/ops/verify-main.mjs
 bce4aea4e2a3f5bff73844069455141ee01bbb74aa249d7e0177227965f9c23a  scripts/recon/autofeed.mjs
 70158a8a34c7818672a3028ccd020591711244bd38995dce795a8cf8344670bd  scripts/recon/collect.mjs
@@ -740,7 +741,7 @@ ceda6a049f3e1b33c0c0f7db4023a7a00031ddc266ea792c3f56bb92129c615d  tests/test_rep
 6f1e63b6eec5dde5188d3a8769dca21b2d83055781a0ca00dc7355aff600bc2b  tests/test_transition_log.py
 54cd1d80fa911348864db0ff061245483ba6926fb7f189868de3eeba8c253f57  tests/test_write_scope_auth.py
 # --- node_modules (@deepseek-ai/* pinned packages, verify locally) ---
-# (4-3d-2) 供应链钉版本: 六个 @deepseek-ai/dsh-* 库包关键文件哈希。条目以 # 锚定 —
+# (4-3d-2) 供应链钉版本: 全部 @deepseek-ai/dsh-* pin 包关键文件哈希。条目以 # 锚定 —
 # GNU sha256sum -c 忽略 # 行(实证), CI gates.yml:26 与 install.sh:400 只认上方仓库
 # 文件段(零改动, 不受 CI 无 node_modules / npm ci 字节变异影响); 本段仅由
 # scripts/ops/verify-dsh-version.mjs --with-manifest 本地校验(缺失/不匹配→告警)。
@@ -764,4 +765,7 @@ ceda6a049f3e1b33c0c0f7db4023a7a00031ddc266ea792c3f56bb92129c615d  tests/test_rep
 #05a2f829deeddc8c41c8a9d6ef6f4751a4d387c0fbde0b9c3c190c9e05be80f0  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/package.json
 #836457f3df579106bf98dd8ce63771e0648531f2a55a03803b79841a60d7b1b2  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js
 #17fd1bf1f5bed10b2cf3dc0f01cfdce4797a2c426ece77acc4a988d85bbfa592  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-tools/lib/types/index.d.ts
+#6516abf04f0e9165282e17d9815a73fd73e47ccf7300c41d6fe9ae95c464ec2b  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-user-approval/package.json
+#2d0cc727cd5758f5402158f5ea51908cf410775c14ac8710d225ce1f513a812d  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-user-approval/lib/index.js
+#03c031620e9047c9bfe3c38b1c6602a772cfa542921ce38fc846b0b7272d7bdd  plugin/pentest-dsh/node_modules/@deepseek-ai/dsh-user-approval/lib/types/index.d.ts
 # --- end node_modules ---

@@ -25,7 +25,9 @@ if [ "${1:-}" = "--channel" ]; then
 fi
 
 DSH_PKGS="dsh-agent dsh-llm dsh-tools dsh-mcp-client dsh-session dsh-subagent"
-PINNED_VER=$(node -e "console.log(require('$PLUGIN/package.json').dependencies['@deepseek-ai/dsh-agent'])")
+# B2: dsh-* 已由 dependencies 迁至 peerDependencies(宿主提供) + devDependencies(本地测试安装),
+# 故按三段合并取值, 不再单读 dependencies(单读会拿到 undefined 使 pinned 通道失效)。
+PINNED_VER=$(node -e "const p=require('$PLUGIN/package.json');console.log({...p.dependencies,...p.devDependencies,...p.peerDependencies}['@deepseek-ai/dsh-agent']??'')")
 TMP=$(mktemp -d /tmp/dsh-compat.XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
 

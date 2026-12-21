@@ -200,12 +200,12 @@ export async function verifyManifestSection({ rootDir, entries, hashFn = default
   return { checked: entries.length, missing, mismatched, ok: !missing.length && !mismatched.length }
 }
 
-// 生成 manifest node_modules 段文本(六包 × package.json/lib/index.js/lib/types/index.d.ts)
+// 生成 manifest node_modules 段文本(每个 pin 包 × package.json/lib/index.js/lib/types/index.d.ts)
 export async function emitManifestSection({ rootDir, packageNames, relFiles } = {}) {
   const files = relFiles ?? ['package.json', 'lib/index.js', 'lib/types/index.d.ts']
   const lines = [
     NODE_SECTION_MARKER,
-    '# (4-3d-2) 供应链钉版本: 六个 @deepseek-ai/dsh-* 库包关键文件哈希。条目以 # 锚定 —',
+    '# (4-3d-2) 供应链钉版本: 全部 @deepseek-ai/dsh-* pin 包关键文件哈希。条目以 # 锚定 —',
     '# GNU sha256sum -c 忽略 # 行(实证), CI gates.yml:26 与 install.sh:400 只认上方仓库',
     '# 文件段(零改动, 不受 CI 无 node_modules / npm ci 字节变异影响); 本段仅由',
     '# scripts/ops/verify-dsh-version.mjs --with-manifest 本地校验(缺失/不匹配→告警)。',

@@ -1,9 +1,9 @@
 {
  "updatedAt": "2026-12-22",
- "batch": "FIX-29 bash 门补 await + 授权链激活批",
+ "batch": "B2 dsh 插件规范收口批（files/peer/engines）",
  "pytest": 466,
  "mocha": {
-  "passing": 2356,
+  "passing": 2361,
   "pending": 2
  },
  "panel": 156,
