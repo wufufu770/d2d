@@ -478,7 +478,7 @@ cfd70d908e9e0f65b285524456c4461218d0a3b95340b5f9d334ac653acf648b  plugin/pentest
 3a43ffd39cec30ebccae353e2fcf8cd345071b8c83158a8894f704c6d32fb2b7  plugin/pentest-dsh/test/match-site.test.mjs
 19bd0cb9c640ad735c4b373e62ff99195537684ef3d0d6c9dc11cd4d2cd1a8a7  plugin/pentest-dsh/test/mcp-security.test.mjs
 74d79b59c826380dbbe7994a272e3017ce1c1041b8594aef20537175230d8b32  plugin/pentest-dsh/test/memory-store.test.mjs
-263fc7d88a65e7b261317b24c897bfea011a8a978585e43a660798b7efd2323e  plugin/pentest-dsh/test/mitm-capture.test.mjs
+b38f1663b09cf8bc5cae9e6fff13ec60bca30bf3273eb51bd4f4ac06440a9829  plugin/pentest-dsh/test/mitm-capture.test.mjs
 c248c762b0bd2e189070b8b6c2ae4a3281e0a0e5121dab06da44fc1c5a295e6c  plugin/pentest-dsh/test/model-source.test.mjs
 a294bcea333e7786315f03c815aa0d8efb7e093d85aaec4e174830375c8ca405  plugin/pentest-dsh/test/orphan-recovery.test.mjs
 2a1d8f495e7f2802da2840e12a3c7ac3bf95915ff7b4de5bb38fa560a63c9ed6  plugin/pentest-dsh/test/osint-passive.test.mjs
