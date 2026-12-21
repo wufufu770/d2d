@@ -135,7 +135,7 @@ PYEOF
     echo "  (dsh credentials 无 API key 记录 — worker 需要 key 时在 dsh UI Models 页配置)"
   fi
 else
-  echo "  (提示: $PK_ENV 不存在 — worker 需要 provider key 时创建它, 形如 MINIMAX_CN_API_KEY=...)"
+  echo "  (提示: $PK_ENV 不存在 — worker 需要 provider key 时创建它, 形如 <PROVIDER>_API_KEY=...)"
 fi
 
 # model-policies.json 模板兜底(缺失时 install.sh 同款模板; 占位符形态 worker 回退宿主默认模型并提示, 不会再全灭)

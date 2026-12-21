@@ -85,7 +85,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
     push('model-policies-不可读',
       `model-policies.json 不可读（原因：${polRead.reason}）`,
       paths.policiesPath,
-      `cp config/model-policies.example.json ${paths.policiesPath} 后填五角色 primary，例如 roles.deep.primary=minimax-cn/MiniMax-M3`)
+      `cp config/model-policies.example.json ${paths.policiesPath} 后填五角色 primary，形如 roles.deep.primary=<provider>/<model>`)
   } else {
     try {
       policies = JSON.parse(polRead.text)
@@ -103,7 +103,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
         push(`model-占位-${r}`,
           `角色 ${r} 的 primary 仍是占位符（${m || '空'}）`,
           paths.policiesPath,
-          `把 roles.${r}.primary 改成 minimax-cn/MiniMax-M3（provider 前缀须与 cordis.patch.yml 一致）`)
+          `把 roles.${r}.primary 改成 <provider>/<model>（provider 前缀须与 cordis.patch.yml 的 providers 名一致）`)
       }
     }
     const xp = String(policies.roles?.xring?.primary ?? '').trim()
@@ -111,7 +111,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
       push('model-占位-xring',
         `xring 的 primary 仍是占位符（${xp || '空'}），回退 default 语义`,
         paths.policiesPath,
-        '把 roles.xring.primary 改成 minimax-cn/MiniMax-M3，或保持占位走 default 回退（须先填 default）')
+        '把 roles.xring.primary 改成 <provider>/<model>，或保持占位走 default 回退（须先填 default）')
     }
     const allow = policies.roles?.xring?.allowlist ?? []
     const phAllow = allow.filter((m) => isPlaceholderModel(String(m ?? '')))
@@ -119,7 +119,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
       push('xring-allowlist-占位',
         `xring allowlist 仍有 ${phAllow.length} 条占位（${phAllow.join(', ')}），--model 会拒绝启动`,
         paths.policiesPath,
-        '把 roles.xring.allowlist 改成已接入的前沿模型 id，例如 minimax-cn/MiniMax-M3（内容归用户维护）')
+        '把 roles.xring.allowlist 改成已接入的前沿模型 id，形如 <provider>/<model>（内容归用户维护）')
     }
   }
 
@@ -138,7 +138,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
       push(`cordis-${label}-无默认模型段`,
         `${label} cordis.patch.yml 解析不到 agent-default-model 段（无默认模型）`,
         p,
-        '在 patch 的 agent-default-model 段填 provider 与 model，例如 provider: minimax-cn / model: MiniMax-M3')
+        '在 patch 的 agent-default-model 段填 provider 与 model，形如 provider: <provider> / model: <model>')
       return null
     }
     return parsed
@@ -158,7 +158,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
         push(`cordis-厂商无模型-${x.name}`,
           `厂商 ${x.name} 在 llm-pi-ai providers 里声明了但 models 为空`,
           paths.webPatch,
-          `在 providers.${x.name}.models 下加一个模型 id，例如 - id: MiniMax-M3`)
+          `在 providers.${x.name}.models 下加一个模型 id，形如 - id: <model>（须与该厂商 API 的模型标识一致）`)
       }
     }
   }
@@ -211,7 +211,7 @@ export function runPreflight({ paths, env = process.env, readFile = (p) => fs.re
         push(`apiKeyEnv-未声明-${prov}`,
           `厂商 ${prov} 在 cordis.patch.yml 未声明 apiKeyEnv`,
           paths.webPatch,
-          `在 providers.${prov} 下加 apiKeyEnv: MINIMAX_CN_API_KEY（须与 dsh web UI Models 页存的凭据引用名逐字一致）`)
+          `在 providers.${prov} 下加 apiKeyEnv: <PROVIDER>_API_KEY（须与 dsh web UI Models 页存的凭据引用名逐字一致）`)
         return
       }
       if (!needed.has(keyEnv)) needed.set(keyEnv, { providers: new Set(), roles: new Set() })

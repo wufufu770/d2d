@@ -1123,3 +1123,38 @@ node:test **48**。**版本**：pentest-dsh 2.0.6→2.0.7。开放项 #43 销账
   `script-missing` 500（此前测试靠夹具注入 D2D 绕过）。改为**先模块相对位置推导**
   （`lib/host` 往上四级，与本文件 report-export 定位 CLI 的方式同源），显式 `D2D` 仍优先 ——
   既有部署行为不变，git checkout 直接跑不再需要设 D2D；`npm test` 不设 D2D 也 156/156。
+
+## GEN-1 模型/厂商通用化批（2026-12-22，用户指令「不要有特定模型，把这些东西都通用了」）
+
+**口径**：仓库自身不写死任何厂商或模型。角色选模、X-Ring 准入白名单、provider 前缀一律来自部署方
+`$D2D_DATA_DIR/config/model-policies.json` 与 dsh `cordis.patch.yml`；示例统一 `<provider>/<model>`。
+
+**代码面（3 处行为/文案）**
+- `adapter-dsh.mjs`：`P2P_THINKING_INCOMPATIBLE` 缺省值由 `'minimax'` 改为 **空**——原本内置一家厂商
+  做特判，现在缺省不做任何厂商特判，需剥离 thinking 参数的部署自行声明（逗号分隔 provider 前缀）。
+  这是本批唯一的行为变更，方向=「默认不替用户选边」。
+- `scripts/ops/doctor.mjs`：5 条修复提示（角色占位/ xring 占位 /allowlist 占位 / patch 缺段 /
+  providers 无模型 / apiKeyEnv 未声明）里的具体厂商与模型名 → 通用形态
+  `<provider>/<model>`、`<PROVIDER>_API_KEY`。
+- `scripts/ops/start-all.sh` 提示、`patch-dsh-tool-fs.mjs` 注释与**注入宿主文件的那行注释**、
+  `night-chain/chain-wrapper.sh` 的 overlay 说明：去掉具体模型名（注入文本会落到宿主，更要通用）。
+
+**文档面**
+- `README.md` 上手第 3 步与统一错误格式示例改通用；删掉「模型取舍未决（M3 vs M3.1-Flash）」整段，
+  换成「模型不绑定」一节——**开放项 #28 由此消解**（「仓库该用哪个模型」这个问题本身不再存在）。
+- `docs/state.md` 模型行重写为「模型不绑定（GEN-1 批通用化）」＋生效位置与 `P2P_THINKING_INCOMPATIBLE`
+  自声明口径；#28 行标已消解。
+- **历史文档不改**：`devlog/CHANGELOG/roadmap-1.2.0/failover-audit/tool-risk-rating` 里的模型名是
+  当时的实证与决策记录（尤其 `failover.mjs` 的 QUOTA_RE 注释是正则可信度样本），改写会让证据失真，
+  一律保留原文。
+
+**测试**
+- 夹具中性化：`test/model-source.test.mjs`（`vendor-a`/`Model-A`/`VENDOR_A_API_KEY`）、
+  原 `tests/ops/doctor.test.mjs` → `plugin/pentest-dsh/test/doctor-preflight.test.mjs`
+  （`vendor-a`/`Model-A`/`Model-B`），断言与夹具同步替换。
+- **顺带销账一个 CI 盲区**：`tests/ops/doctor.test.mjs` 此前**没有任何 runner 覆盖**（仓库根 `npm test`
+  只跑 panel + 插件 test/，mocha 通道只认插件 test/）——12 例形同虚设。按 `verify-dsh-version.test.mjs`
+  先例迁入插件 `test/`，随之进入 mocha 全量通道（2364→2376，+12 即此）。
+
+**测试**：pytest **466** / mocha **2376 passing + 2 pending + 0 failing** / panel **156** /
+node:test **48**。**版本**：pentest-dsh 2.0.7→2.0.8。

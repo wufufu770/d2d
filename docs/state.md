@@ -7,8 +7,8 @@
 > “自动生成区”指形态与纪律——口径固定、禁止手工誊抄、不跨批拼凑，生成脚本化归后续批。
 > 口径：测试基线 = `pytest tests/` 全目录 / `npx mocha "test/*.test.mjs"`（CI 同款）/
 > panel `npm test`；HEAD 以 `git log -1` 实测为准；CI 绿以分支 push 为准。
-> 以下底账时点：FIX-43/FIX-43b 批（2026-12-22，retest 派发宿主安全 + 面板宿主加固，
-> 开放项 #43/#31/#42 销账、#29 标已修）；
+> 以下底账时点：GEN-1 批（2026-12-22，模型/厂商通用化：#28 消解 + 孤儿测试入轨）；
+> 前序 FIX-43/FIX-43b 批（retest 派发宿主安全 + 面板宿主加固，#43/#31/#42 销账、#29 标已修）；
 > 前序 B2 批（dsh 插件规范收口：files 白名单/peer 声明/engines）、FIX-29 批（bash 门补 await）；
 > XRN/EXP/DOC/AUTO/CFG 批（2026-12-21，B6→B8+B1+B2 一次推进）；
 > 积压清账=BASE-1（2303ebf）、供应链清障=SEC-1（df7538f）、报告/派发/存储池=REP-EFF-POOL
@@ -32,8 +32,8 @@
   后续批全量增至 2364，分片按 `(NR-1)%4` 切片自适应；单命令曾逼近 10 分钟门禁）；
   gates 新增 **manifest 双向一致性**门（补 V-16 只验单向的缝）；
   npm audit 已清零（SEC-1 批逐族消除 qs / MCP client / cross-spawn / undici / zod）
-- 测试基线（**FIX-43 批时点实测**，2026-12-22）：pytest **466** / mocha
-  **2364 passing+2 pending 0 failing** / panel **156** / node:test 轨 **48**
+- 测试基线（**GEN-1 批时点实测**，2026-12-22）：pytest **466** / mocha
+  **2376 passing+2 pending 0 failing** / panel **156** / node:test 轨 **48**
   （`npm --prefix plugin/pentest-dsh run test:node`；此前 8 个文件用 node:test 的 describe/it，
   在 mocha 通道下是 **0 收集静默空跑**，长期是 CI 盲区 —— CFG-1 批恢复该轨）
   （`npm test`，无需 D2D 覆盖）。**基线数字的机器真相源=[config/baseline.json](../config/baseline.json)**，
@@ -46,9 +46,11 @@
   （npm ci 确定性安装）
 - stack：**2026-11-22 深色批时点四服务在跑**（环境重置再现：深色实施员动手时四服务全停，全局 dsh 二进制被清；协调员重装 @deepseek-ai/dsh@0.2.2-rc.1 后重启 dsh web 8899，graphd pid 8139 在位；当前 graphd 8766/egress 18888/oast 8890/dsh web 8899 全活）；生产图数据已空（kuzu_db 剩 4KB 桩文件，见开放项 #41）；
   SPA/DVWA 靶场就绪（本批未核）
-- 模型：五角色统一 primary=MiniMax-M3 / backup=MiniMax-M2.7
-  （`~/.d2d-data/config/model-policies.json`，DATA_DIR 外置配置；仓库内无此文件）；
-  backup 留空=到限暂停+通知，绝不盲换
+- 模型：**模型不绑定（GEN-1 批通用化）**——仓库不写死任何厂商/模型；五角色 + xring 的
+  primary/backup/allowlist 全由部署方 `$D2D_DATA_DIR/config/model-policies.json` 决定
+  （模板见 `config/model-policies.example.json`，形态 `<provider>/<model>`；仓库内无生效值）；
+  backup 留空=到限暂停+通知，绝不盲换。provider 前缀须与 dsh `cordis.patch.yml` 一致；
+  需剥离 thinking 参数的厂商用 `P2P_THINKING_INCOMPATIBLE` 自声明（缺省空=不做厂商特判）
 
 ## 梯队状态
 T0 ✅ / T1 ✅ / T1.x 实战 ✅ / T2-1 ✅ / T2-2a ✅ / T2-2b-0~4 ✅ /
@@ -633,7 +635,7 @@ IMP-1 ✅（**d2d 改进实施批**[方案 `~/workspace/your_files/d2d-improveme
 下一步建议（历史·IMP-1 时点，已被面板 UI 批单值化取代）：**M3 vs M3.1-Flash 拍板（开放项 #28，P1）**；index.js 缺 await 另批（开放项 #29）；X-Ring 看门狗独立化+allowlist 变更审计是否开批；failover 端到端实测须 key（Marie 已拒给 key，悬置）；cdp-proxy 进镜像与否（缺省 4 进程 D2D_CDP=0 或装 chromium 取 5 进程）；mcp-server.mjs:37 kuzu 描述授权（开放项 #30）；5.3 懒装提案 A→D 是否开批；Dockerfile docker build 实测（本机无 Docker）；live token 下次重启轮换+旧 ops/start-all.sh 删除；LBD-2 观察期已关（TRANS-1）；R5 模型窗口/EV-2 实弹/第四轮冷读评审仍悬置归用户；其余候选=js catch 146/门禁候选二批/探路分支远端清理卫生批——排批归用户
 
 PANEL-UI ✅（**面板 UI 批收尾验证**[方向=Marie 2026-11-22 拍板 hybrid（A 深色控制台密度 + B 圆角大间距），DSW 令牌 zinc + #4d6bfe，导航 stays 3 组；设计稿 ~/workspace/your_files/d2d-panel-design/；六路并行 P0/P1/P2-1/P2-2/P2-3+P3，2026-11-22，未落库——工作树=IMP-1 58 项已 stage + 本批 13 项未 stage，HEAD 仍 84276b4]：**P0**[DSW token 层（ui.js +339 行：令牌/卡片/chip/轮询 hook）+ ops KPI 钻取（点卡跳 tab 钻取条件进 URL）+ findings severity 芯片过滤（可多选，条件进 URL 可分享）]；**P1**[workitems 左右分栏（左列表右详情 inline 打开）+ 详情底部 sticky 操作栏（通过/驳回/转派/标误报）+ 批量栏（checkbox 勾选）+ toast/确认弹窗 + SLA 剩余显示]；**P2-1**[chain 左图右详情（节点详情）+ 转态时间线（折叠分组）+ 任务看板]；**P2-2**[流量表新 tab（view.flows.js 新增，复用 view.viz.js FLOW_FAMILIES；from→to×count 表格 + 家族过滤 + 时间窗 3d/7d/14d/30d；桑基 viz tab 本体零动）]；**P2-3+P3**[保存视图（findings/audit：视图名 + 保存，条件进 URL）+ 列选择（audit Time/Action/Payload/重置列）+ 键盘导航（j/k/Enter，roving tabindex）]；**改动面**=plugin/d2d-panel 内 12 改 + 1 新增（router/ui/view.audit/view.chain/view.findings/view.main/view.ops/view.tools/view.workitems + build-client.mjs ORDER 增 view.flows.js + test/client.test.mjs +1333 行 + package.json），**禁区零触碰实证**=view.viz.js、lib/host/（snapshot/index/standalone 全域）、graphd 全域在面板批 diff 中零出现；**版本** 0.7.6→0.7.7 合并步进一次（0.7.4→0.7.6 是六路并行期工作树内已有的两步，本批只做 0.7.7 一步）；**测试** panel **155/155**（117→155，+38；D2D=<仓库根>；不设 D2D 时 154/155，仍是 xring-start 一例 500 见 #31）/ mocha **2319+2 pending 0 failing**（初跑 4 败全系 zstd 缺失环境失败，apt 重装 zstd 1.5.5 后复跑全绿）/ pytest 466 未重跑；**真实截图六张**（~/workspace/your_files/d2d-panel-design/implemented/{ops,findings,workitems,chain,flows,audit}.png——新 dsh web :8898 + 新 graphd :8766 实机渲染，Playwright chromium-1255；种子数据 eng-shot-1122 5 findings 五态各一 + 3 signals + 2 workitems，拍后 /reset 清图 + 删 selected-engagement.json/workitems.json + 停两临时进程，核实计数归零；transition-log/audit.log 内 8 条 panel-shot 种子审计行留痕未删——append-only 完整性优先）；**与设计稿差异**=实现走浅色 DSW 令牌（B 向视觉 + A 密度；A 深色控制台未出——宿主当前浅色主题，令牌跟随宿主）；ops 非 mockup 六卡大数字布局（项目卡墙 + 模块开关 + Fleet/黑名单/环容量，八态漏斗在 findings tab 管线步进器，§11 全页大屏 Tab A/B/C 本身是设计稿未实施，不属本批）；导航 3 组维持（四组建议未采纳）；Fleet 现 <provider>/<model> 占位（#28 未决的诚实呈现）；**环境事件**=任务开始时四服务全停 + 系统 Python 包/全局 dsh/zstd 被环境重置清掉（IMP-1 同款重置再现），验证员重装 ladybug==0.21.2 + dsh 0.2.2-rc.1 + zstd 1.5.5 才起得服务；**新发现**=生产图数据已空（graphd/kuzu_db 剩 4KB 桩文件，见 #41）；workitems 摘要口径小不一致（见 #42））**深色批**（2026-11-22，Marie 17:38 令黑色主题+字体/交互打磨，未落库）：**黑色主题**[面板根节点强制自有深色令牌（zinc #09090b/#131316/#1b1b1f + #4d6bfe），不再跟随宿主浅色；bundle 零颜色类 DSW alias；ECharts 只做到 chart.js init 主题层，viz option 显式色因 view.viz.js 禁区未碰，见 #44]；**字体/交互**[字栈令牌 + 四档字号 13/12/11/10 + mono tabular-nums；lo #8b8b93（5.5:1，A 稿 #6b6b74 仅 3.5:1）；:focus-visible 2px 焦点环；动效 120/150/200ms 三档 + reduce 全停；SevBadge 着色底 + 600 字重；空态统一 EmptyState 六页全接入]；**KPI 黑字缺陷**[view.main.js:128/130/131 裸样式对象直传 h() props，深色下 1.30:1 不可见（浅色下黑字可读被掩盖），本批已修为 {style: …} + dark 测试内回归断言，ops 重拍可读]；**测试** panel **156/156**（155 + dark 测试 1 项；不设 D2D 时 155/156，仍是 xring-start 一例 500，见 #31）/ mocha **2319+2 pending 0 failing**（深色验证员重跑，exit 0；摘要后约 4 分钟 teardown 挂起，见 #46）/ pytest 未重跑；**真实深色截图六张**（~/workspace/your_files/d2d-panel-design/implemented-dark/{ops,findings,workitems,chain,flows,audit}.png——真实 dsh web 8899 + token，种子 eng-shot-verify 5 findings，拍后 /reset 清零；逐张核过：无浅色漏网，宿主侧栏仍浅色；chain 节点标签右缘硬裁切见 #44；弹窗/toast 未触发未覆盖）；**版本** 0.7.7→0.7.8 合并步进一次；**环境事件**=深色实施时四服务全停（重置再现）+ 全局 dsh 被清，协调员重装 dsh 0.2.2-rc.1 重启 8899；**新发现**=retest 派发 spawn node ENOENT 未捕获杀死 dsh web（见 #43）
-下一步建议（**当前唯一有效**·面板 UI 批时点）：**Marie 拍板面板 UI 批开放项（#32 SLA 60 分钟阈值 / #33 单条驳回 toast 撤销 / #34 Esc 收起 findings 卡片 / #35 ops 入口接 SavedViewsBar / #36 侧栏 flows 位置 / #37 P3-3 密度/主题 / #38 viz 禁区 O-1 / #39 chain 时间线 O-4）+ 生产图数据已空如何处置（#41：storage-archive 备份恢复或留空）**；IMP-1 遗留仍挂（#28 M3 vs M3.1-Flash P1 / #30 mcp-server kuzu 描述授权；#29 缺 await 已由 FIX-29 批销账、#43 retest 派发打死宿主已由 FIX-43 批销账）；R5 模型窗口/EV-2 实弹/第四轮冷读评审仍悬置归用户；其余候选=js catch 146/门禁候选二批/探路分支远端清理卫生批——排批归用户
+下一步建议（**当前唯一有效**·面板 UI 批时点）：**Marie 拍板面板 UI 批开放项（#32 SLA 60 分钟阈值 / #33 单条驳回 toast 撤销 / #34 Esc 收起 findings 卡片 / #35 ops 入口接 SavedViewsBar / #36 侧栏 flows 位置 / #37 P3-3 密度/主题 / #38 viz 禁区 O-1 / #39 chain 时间线 O-4）+ 生产图数据已空如何处置（#41：storage-archive 备份恢复或留空）**；IMP-1 遗留仅剩 #30（mcp-server kuzu 描述授权）；#28 模型名收敛已由 GEN-1 通用化批消解、#29 缺 await 由 FIX-29 批销账、#43 retest 派发打死宿主由 FIX-43 批销账、#31/#42 由 FIX-43b 销账；R5 模型窗口/EV-2 实弹/第四轮冷读评审仍悬置归用户；其余候选=js catch 146/门禁候选二批/探路分支远端清理卫生批——排批归用户
 
 ## 评测集跑测立项卡（T3-3 收官登记，实施单独立项——拍板 6：本批只立项不实施）
 - **范围**：8.5 评测集跑测——SPA/DVWA 靶场全链路（五角色+调度环+验证闭环+经验回流），
@@ -674,7 +676,7 @@ PANEL-UI ✅（**面板 UI 批收尾验证**[方向=Marie 2026-11-22 拍板 hybr
 | 25 | 变异测试工具链兼容（@stryker-mutator/mocha-runner 插件与 mocha 12 冲突——run-helpers 内部路径不存在；364 mutant 已 instrument 卡 runner） | T3-3-3 观察跑未跑成（如实登记） | 修 mocha-runner 兼容后限新安全面文件补观察跑 | P3 |
 | 26 | graphd.json 运行时状态混入 ~/.config/d2d/（应归 DATA_DIR；契约/密钥面已按 0700/0600 收窄） | 登记不修 | T4-5 仓库清理批 | P3 |
 | 27 | T3-3-2 降级/豁免登记（findings 全量分页/单条 repro 抽屉/单条验证按钮[spec 已有设计位]/notify 写面/条目级 Experience 消费/deep-creative wakeups 计数[调度器内存无透出]/attempt 刻度[无数据源]） | 登记不修（豁免理由 docs/t3-3-finale.md §四） | 随批顺手或 T4 排批 | P3 |
-| 28 | **模型名收敛未决（2.2 停下规则记录，未擅自裁决）**：state.md:41 称五角色 primary=MiniMax-M3/backup=M2.7，但 plugin/pentest-dsh/test/model-source.test.mjs:21-51 测试锚定值是 minimax-cn/MiniMax-M3.1-Flash；实测三方全是占位——`~/.d2d-data/config/model-policies.json` 五角色+xring 全 `<provider>/<model>`、`~/.dsh/profiles/{web,headless}/cordis.patch.yml` 默认模型 provider-a/model-x 占位（headless 甚至缺 agent-default-model 段）、settings.yaml agent-default-model 同占位。M3 与 M3.1-Flash 是不同模型且生产曾明确维持 M3 不切（devlog E30 Phase 5：M3.1-Flash 正式版 L1-L3 通过但「呈报不切换」），属**实质语义冲突非写法差异**，故 2.2 未按测试锚定值改 state.md:41、未改测试、未改 config/model-policies.example.json。收敛后唯一事实源（位置已定，取值待决）= `$D2D_DATA_DIR/config/model-policies.json` 逐角色 primary（非占位条目优先，占位时回退 cordis.patch.yml agent-default-model，见 domain/model-source.mjs pickModelPrimary 链）；仓库内 config/model-policies.example.json 仅为模板，不承载生效值 | 未决，待 Marie 拍板 M3 还是 M3.1-Flash（另见改进方案 §7 拍板项 2：模型与 key） | 拍板后一处改 model-policies.json + 同步 state.md:41 + 复核测试锚定值 | P1 |
+| 28 | **模型名收敛未决（曾有 M3 vs M3.1-Flash 的实质冲突）** | **已消解（GEN-1 通用化批，2026-12-22）**：仓库不再写死任何厂商/模型——角色选模、xring 准入白名单、provider 前缀全部来自部署方 `$D2D_DATA_DIR/config/model-policies.json` 与 dsh `cordis.patch.yml`，示例统一为 `<provider>/<model>` 占位；「仓库该用哪个模型」这个问题本身不再存在，测试夹具同步改中性名（不再锚定某厂商模型） | — | P1 ✅ |
 | 29 | **index.js:918 缺 await——checkBash 允许路径下游门禁链不可达**：`const deny = sched.checkBash(cmd, eng)` 无 await；scheduler.js:166 checkBash 在允许路径返回 Promise（_toolGate），故 `if (deny) return deny` 恒真——授权契约钩子点 3、嵌套 dsh 容量门、tierGate、maybeAsk 在允许路径上全部不可达 | **已修（FIX-29 批，2026-12-22）**：补 await 后整条下游链激活，全量 mocha 零回归；新增 test/fix29-await.test.mjs 三例守卫；proxy-tamper 顺序断言保留（理由改为「组合层硬规则独立一道面」） | — | P1 ✅ |
 | 30 | mcp-server.mjs:37 描述 "(Kuzu 图)" 残留——文件在 do-not-touch 清单内，改动须显式授权 | 未修，待 Marie 显式授权 | 授权后一字改 + manifest regen | P3 |
 | 31 | panel xring-start 一例：`npm test` 不设 D2D 时 155/156，handler 默认路径 ~/d2d 不存在而 500（script-missing） | **已修（FIX-43b 批，2026-12-22）**：handler 仓库根改为优先按模块相对位置推导（`lib/host` 上四级，与同文件 report-export 定位 CLI 同源），显式 `D2D` 仍优先；`npm test` 不设 D2D 亦 156/156，测试补「不设 D2D 仍能定位脚本」断言 | — | P3 ✅ |

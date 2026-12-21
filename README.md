@@ -19,13 +19,13 @@ node scripts/ops/doctor.mjs   # 安装预检 §8：模型 / key / 前缀一致�
 
 1. **装**：`bash install.sh`（装完先别急着启动）。
 2. **查**：`node scripts/ops/doctor.mjs` —— §8 红项逐条改，绿了再往下走。
-3. **填模型**：复制 `config/model-policies.example.json` 到 `~/.d2d-data/config/model-policies.json`，把五角色 `primary`/`backup` 的占位符改成真实模型，例如 `minimax-cn/MiniMax-M3`（`backup` 留空 = 到限暂停 + 通知，不盲换）。
+3. **填模型**：复制 `config/model-policies.example.json` 到 `~/.d2d-data/config/model-policies.json`，把五角色 `primary`/`backup` 的占位符改成你实际接入的模型（形如 `<provider>/<model>`；`backup` 留空 = 到限暂停 + 通知，不盲换）。
 4. **对前缀**：`~/.dsh/profiles/web/cordis.patch.yml` 与 `headless/cordis.patch.yml` 里的 `provider`/`model` 前缀须与第 3 步一致，且 `apiKeyEnv` 须与你在 dsh web UI Models 页存的凭据引用名逐字一致。
 5. **填 key**：在 `ops/start-all.sh` 里取消注释对应的 `export <apiKeyEnv>=…` 并填入真实 key（勿提交入库），然后 `bash ops/start-all.sh` 启动；浏览器进 `http://127.0.0.1:8899`，输入 `/pentest <授权目标> <scope>`。
 
-> 模型取舍未决：`docs/state.md` 现称五角色 `MiniMax-M3/M2.7`，而 `plugin/pentest-dsh/test/model-source.test.mjs` 的测试锚定值是 `minimax-cn/MiniMax-M3.1-Flash`，两者是不同模型且生产曾明确维持 M3 不切（见 `docs/state.md` 开放项 #28）。清单示例沿用现行说法 M3；最终用哪个模型归 Marie 拍板，拍板后改 `model-policies.json` 一处即生效。
+> **模型不绑定**：仓库内不写死任何厂商或模型——角色选模、X-Ring 准入白名单、provider 前缀全部来自你本机的 `model-policies.json` 与 dsh `cordis.patch.yml`；换模型只改这两处，代码零改动。
 >
-> **统一错误提示格式**（doctor §8 与本文同源）：`缺：<缺什么> — 改：<文件路径> — 改成：<示例值>`，例如：`缺：角色 deep 的 primary 仍是占位符 — 改：~/.d2d-data/config/model-policies.json — 改成：把 roles.deep.primary 改成 minimax-cn/MiniMax-M3`。
+> **统一错误提示格式**（doctor §8 与本文同源）：`缺：<缺什么> — 改：<文件路径> — 改成：<示例值>`，例如：`缺：角色 deep 的 primary 仍是占位符 — 改：~/.d2d-data/config/model-policies.json — 改成：把 roles.deep.primary 改成 <provider>/<model>`。
 
 ## 架构
 

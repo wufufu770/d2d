@@ -1,9 +1,9 @@
 {
  "updatedAt": "2026-12-22",
- "batch": "FIX-43 retest 派发宿主安全批（#43 销账）",
+ "batch": "GEN-1 模型/厂商通用化批（去特定模型 + 孤儿测试入轨）",
  "pytest": 466,
  "mocha": {
-  "passing": 2364,
+  "passing": 2376,
   "pending": 2
  },
  "panel": 156,

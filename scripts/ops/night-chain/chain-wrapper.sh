@@ -6,13 +6,13 @@
 # 用法: NIGHT_CHAIN_FIELD=<场地目录> bash scripts/ops/night-chain/chain-wrapper.sh
 #   场地需含: task-night-base.md（含 __SLOT_NO__ 占位）| seed-gen.py 与本脚本同目录
 #   发射旗标（r0 漏旗教训流程化, 每槽入链日志）: --max-hours 2 / --max-tokens 2000000 /
-#   DSH_HOME overlay(M3.1-Flash) / P2P_MAX_STEPS=450 / P2P_WORKER_TIMEOUT_MS=7200000 / 429 退避×2
+#   DSH_HOME overlay(可选: 指向预置模型配置的 home) / P2P_MAX_STEPS=450 / P2P_WORKER_TIMEOUT_MS=7200000 / 429 退避×2
 set -u
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 FIELD=${NIGHT_CHAIN_FIELD:?需 NIGHT_CHAIN_FIELD=<场地目录>}
 LOG=$FIELD/chain.log
 TASK_BASE=$FIELD/task-night-base.md
-DSH_OVERRIDE=${NIGHT_CHAIN_DSH_HOME:?需 NIGHT_CHAIN_DSH_HOME=<M3.1-Flash overlay home>}
+DSH_OVERRIDE=${NIGHT_CHAIN_DSH_HOME:?需 NIGHT_CHAIN_DSH_HOME=<预置模型配置的 overlay home>}
 MAX_SLOTS=4
 TOKEN_LINE=6000000
 TOTAL_TOKENS=0
@@ -49,7 +49,7 @@ EOF
   fi
 
   # —— 发射旗标核对清单（r0 漏旗教训流程化: 每槽发射前过一遍并入链日志）——
-  log "槽 $SLOT 旗标核对: --max-hours 2 | --max-tokens 2000000 | DSH_HOME=$DSH_OVERRIDE(M3.1-Flash) | P2P_MAX_STEPS=450 | P2P_WORKER_TIMEOUT_MS=7200000 | 429RETRY=2x60s | task=$TASK | 接力=文档续接($([ -n "$PREV_RECORD" ] && echo seed || echo 首战))"
+  log "槽 $SLOT 旗标核对: --max-hours 2 | --max-tokens 2000000 | DSH_HOME=$DSH_OVERRIDE(overlay) | P2P_MAX_STEPS=450 | P2P_WORKER_TIMEOUT_MS=7200000 | 429RETRY=2x60s | task=$TASK | 接力=文档续接($([ -n "$PREV_RECORD" ] && echo seed || echo 首战))"
 
   # —— 发射（顺序阻塞: 槽 N 完全退出才进槽 N+1）——
   env DSH_HOME=$DSH_OVERRIDE P2P_WORKER_TIMEOUT_MS=7200000 P2P_MAX_STEPS=450 \

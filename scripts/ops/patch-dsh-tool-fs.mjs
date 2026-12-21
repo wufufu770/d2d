@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // patch-dsh-tool-fs.mjs — dsh 沙箱升级字段补丁(0908 实证 bug 的跨系统根治)
 //
-// 症状: MiniMax-M3(厂商 0907 更新后)等模型会把 dsh bash 工具 schema 里的
+// 症状: 部分厂商模型(0907 更新后的一类行为, 不针对具体厂商)会把 dsh bash 工具 schema 里的
 //   sandbox_permissions/justification 主动填值发起"沙箱升级"请求; 在 d2d worker 会话
 //   (danger-full-access + approval=never)下升级必被拒 → 该 worker 的 bash 全灭 →
 //   零写入退出 → zero-write 防御反复重派空烧配额。
@@ -74,7 +74,7 @@ if (idx === -1) {
   console.error('[d2d-patch] 锚点 schemaFields() { 未找到 — dsh 版本结构可能已变, 请人工核对')
   process.exit(1)
 }
-const injection = `\n\t\t/* ${MARKER} worker 会话(approval=never)下沙箱升级必被拒且 MiniMax-M3 会主动误用本字段 — 不再向模型广告。恢复官方行为: 删除本行。 */\n\t\treturn {};`
+const injection = `\n\t\t/* ${MARKER} worker 会话(approval=never)下沙箱升级必被拒且部分模型会主动误用本字段 — 不再向模型广告。恢复官方行为: 删除本行。 */\n\t\treturn {};`
 const patched = src.slice(0, idx + ANCHOR.length) + injection + src.slice(idx + ANCHOR.length)
 fs.writeFileSync(target, patched)
 
