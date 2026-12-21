@@ -60,7 +60,9 @@ if [ -n "${D2D_BACKUP_OFFSITE:-}" ]; then
   rsync -a --ignore-existing "$OUT"/*.tgz "$D2D_BACKUP_OFFSITE/" 2>>"$LOG" && log "异机同步完成 → $D2D_BACKUP_OFFSITE" || log "异机同步失败(下次重试)"
 fi
 
-# 运行数据保留期(原 cron-backup 行为, 路径更新为外置 DATA_DIR)
-find "$DATA_DIR/evidence" -type f -mtime +7 -delete 2>/dev/null
-find "$DATA_DIR/runs" -type f -mtime +7 -delete 2>/dev/null
-log "--- 备份轮完成 ---"
+# 运行数据清理已移交 scripts/ops/pool-janitor.mjs(POOL-1, 2026-12-21 拍板废除本处清理)。
+# 原行为: find "$DATA_DIR/evidence" -type f -mtime +7 -delete; find "$DATA_DIR/runs" ... —— 会连
+# 漏洞报告与 handoff 交付物一并删除, 与「报告永不清理」直接冲突(审计实证), 故整段移除。
+# 现口径: 备份脚本只做备份+备份自身滚动, 绝不删运行数据; 清理权唯一归 pool-janitor(独占锁,
+# pin 的报告/交接物永久保留, 其余按 TTL+配额双阈值), 由独立进程/定时器调度, 其他 agent 无删除权。
+log "--- 备份轮完成(运行数据清理由 pool-janitor 专管, 本脚本不删)---"
