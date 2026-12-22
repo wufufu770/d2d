@@ -18,7 +18,7 @@
 //     (不计失败), 检出且≠pin=失败(如实告警 4-1 偏斜本体, 本机 0.1.5-rc.1 vs pin)。
 //   ④ sidebar 成对性(T2-2b-0) — 正则提取 install.sh heredoc 内 "dsh-better-sidebar": "<spec>"
 //     的 pin, 与 ③ 宿主实装版本对照内置 SIDEBAR_COMPAT_TABLE 区间表(与
-//     docs/dsh-sidebar-compat.md 版本对应表同源): 同区间=OK; 跨区间/未收录=WARN(不 exit 1,
+//     SIDEBAR_COMPAT_TABLE 版本对应表): 同区间=OK; 跨区间/未收录=WARN(不 exit 1,
 //     仅 --strict 计失败, 照 manifest 段先例); heredoc 无 pin/缺文件/宿主缺失=SKIP
 //     (④ 结果行走 checks 打印, 不进 skips 数组 — 保持既有 skips 断言口径)。
 //
@@ -86,7 +86,7 @@ export function parseInstallPin(installShText) {
 
 // ── ④ sidebar 成对性(T2-2b-0) ──────────────────────────────────────────────────
 export const SIDEBAR_PKG = 'dsh-better-sidebar'
-// 区间表与 docs/dsh-sidebar-compat.md 版本对应表同源(勿单边改动; npm dist-tags 实查
+// 区间表(勿单边改动; npm dist-tags 实查
 // 0.17.1/0.19.1/0.22.1/0.24.1 吻合, 2026-09-29)。行: [dshLow, dshHigh, sidebarVer, 备注];
 // dsh 区间为闭区间, dshHigh=null=无上界。
 export const SIDEBAR_COMPAT_TABLE = [
@@ -331,7 +331,7 @@ export async function runChecks({
   }
 
   // ④ sidebar 成对性(T2-2b-0): 复用 ③ 宿主版本(g), 对照 SIDEBAR_COMPAT_TABLE(与
-  // docs/dsh-sidebar-compat.md 同源)。同区间=OK; 跨区间/未收录=WARN(不 exit 1, 仅 --strict
+  // SIDEBAR_COMPAT_TABLE 同源)。同区间=OK; 跨区间/未收录=WARN(不 exit 1, 仅 --strict
   // 计失败, 照 manifest 段先例); heredoc 无 pin/缺文件/宿主缺失=SKIP(结果行走 checks 打印)。
   try {
     const sidebarPin = parseInstallSidebarPin(fs.readFileSync(installShPath, 'utf8'))
@@ -345,9 +345,9 @@ export async function runChecks({
       if (hostRow >= 0 && hostRow === pinRow) {
         checks.push(`④ sidebar 成对性: ✓ 宿主 DSH ${g.version} ↔ ${SIDEBAR_PKG} ${sidebarPin.spec} 同区间(对应 sidebar ${SIDEBAR_COMPAT_TABLE[hostRow][2]}, install.sh:${sidebarPin.line})`)
       } else if (hostRow < 0 || pinRow < 0) {
-        warnings.push(`④ sidebar 成对性: 未收录 — 宿主 DSH ${g.version}${hostRow < 0 ? '(不在对应表任一区间)' : `(→ sidebar ${SIDEBAR_COMPAT_TABLE[hostRow][2]})`} / pin ${sidebarPin.spec}${pinRow < 0 ? '(不在对应表)' : `(→ 区间 ${SIDEBAR_COMPAT_TABLE[pinRow][2]})`} — 升级 DSH 时须与 dsh-better-sidebar 成对升级（docs/dsh-sidebar-compat.md）`)
+        warnings.push(`④ sidebar 成对性: 未收录 — 宿主 DSH ${g.version}${hostRow < 0 ? '(不在对应表任一区间)' : `(→ sidebar ${SIDEBAR_COMPAT_TABLE[hostRow][2]})`} / pin ${sidebarPin.spec}${pinRow < 0 ? '(不在对应表)' : `(→ 区间 ${SIDEBAR_COMPAT_TABLE[pinRow][2]})`} — 升级 DSH 时须与 dsh-better-sidebar 成对升级（见本文件 SIDEBAR_COMPAT_TABLE）`)
       } else {
-        warnings.push(`④ sidebar 成对性: 跨区间 — 宿主 DSH ${g.version}(对应 sidebar ${SIDEBAR_COMPAT_TABLE[hostRow][2]}) vs install.sh:${sidebarPin.line} ${SIDEBAR_PKG} ${sidebarPin.spec}(区间 ${SIDEBAR_COMPAT_TABLE[pinRow][2]}) — 升级 DSH 时须与 dsh-better-sidebar 成对升级（docs/dsh-sidebar-compat.md）`)
+        warnings.push(`④ sidebar 成对性: 跨区间 — 宿主 DSH ${g.version}(对应 sidebar ${SIDEBAR_COMPAT_TABLE[hostRow][2]}) vs install.sh:${sidebarPin.line} ${SIDEBAR_PKG} ${sidebarPin.spec}(区间 ${SIDEBAR_COMPAT_TABLE[pinRow][2]}) — 升级 DSH 时须与 dsh-better-sidebar 成对升级（见本文件 SIDEBAR_COMPAT_TABLE）`)
       }
     }
   } catch (e) {

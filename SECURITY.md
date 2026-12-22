@@ -32,4 +32,4 @@ framework's own security gates (auth/scope/audit/isolation) are in scope**.
 - worker env 白名单：host 凭据面双层剥离。
 - 审计：audit.log / transition-log / gate-log / run-log 四面 append-only。
 
-详见 `docs/decision-archive.md`。
+详见 [ARCHITECTURE.md](ARCHITECTURE.md)。

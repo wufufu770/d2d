@@ -1,6 +1,6 @@
 # tests/gate-failures/ — 门禁失败样本库（curated 种子 + 格式定义）
 
-> 格式权威：`docs/gate-anchor-schema.md` §5。本目录**只放格式定义与 curated 种子样本**，
+> 本目录**只放格式定义与 curated 种子样本**（行格式见下），
 > 供回归测试回放（`plugin/pentest-dsh/test/gate-failure-capture.test.mjs`）。
 > **运行时绝不写本目录** —— 运行时 sink 外置 `$D2D_DATA_DIR/gate-failures/YYYY-MM-DD.jsonl`
 > （env `P2P_GATE_FAILURE_SINK` 可覆盖），写失败 fail-open 不影响门判定主流程

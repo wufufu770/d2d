@@ -127,7 +127,7 @@ cat > "$DSH_HOME/profiles/web/cordis.yml" <<'EOF'
 EOF
 cp "$DSH_HOME/profiles/web/cordis.yml" "$DSH_HOME/profiles/headless/cordis.yml"
 
-# sidebar 精确 pin 消除 caret 浮动（0.35.1 peers 钉 dsh ^0.3.0-rc.1 + cordis ^4.2.0 + schemastery >=3.20.0，与 0.3.0-rc.4 基线成对实证）；成对升级见 docs/dsh-sidebar-compat.md
+# sidebar 精确 pin 消除 caret 浮动（0.35.1 peers 钉 dsh ^0.3.0-rc.1 + cordis ^4.2.0 + schemastery >=3.20.0，与 0.3.0-rc.4 基线成对实证）；成对升级见 scripts/ops/verify-dsh-version.mjs
 # dsh-sidebar-leap 已移除（2026-10-26 重锁批）：0.3.2(最新) peers 钉 client-runtime ^0.1.0-rc.8，
 # 被 dsh 0.2.x 宿主拒载（启动冒烟实证 "skipping profile bundle"）；上游发 0.2.x 兼容版后回加 deps+bundles 两处。
 cat > "$DSH_HOME/profiles/web/package.json" <<EOF

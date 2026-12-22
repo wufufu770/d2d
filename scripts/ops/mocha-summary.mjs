@@ -8,7 +8,7 @@
 //   退出码: 有 failing → 1(保持 CI fail 语义); 解析失败 → 2。
 //
 // 动机: state.md 的测试基线长期靠人工誊抄(历史上多次出现「数字与实测不符」)。
-//   本脚本输出固定 schema, 供 gen-state 与 CI artifact 直接消费。
+//   本脚本输出固定 schema, 供 CI artifact 直接消费。
 import fs from 'node:fs'
 
 function readInput() {
