@@ -54,7 +54,7 @@
 | scheduler.js 角色过滤覆盖行（taskFull 前，EI×RF 双开关前置） | T3-2-2b 已落地 |
 | tests/golden-targets/spa-attack-acceptance.md 验收结论 | T2-2b-4 已落地 |
 | domain/sanitize-ingest.mjs（消毒链编排本体：链序/HIGH 镜像词面/fail-closed 语义） | T3-2-4 已落地 |
-| scripts/mcp/d2d-mcp-server.mjs（对外只读 server：工具白名单+isReadOnlyCypher 预检+审计面） | T3-2-4 已落地 |
+| scripts/mcp/d2d-mcp-server.mjs（对外只读 server：工具白名单+isReadOnlyCypher 预检+审计面） | T3-2-4 已落地；**GEN-1 批经用户显式授权，仅改 d2d_graph_read 描述文案「(Kuzu 图)→(LadybugDB 图)」，白名单/预检/审计三面零改动** |
 | domain/mcp-discovery.mjs（endpoint host 校验 fail-closed 面 + 响应强制过链） | T3-2-4 已落地 |
 | config/mcp-servers.json 边界语义（配置即边界；缺省空清单=零注册安全态） | T3-2-4 已落地 |
 | scheduler/supervisor-tools.mjs（环内 supervisor：scope 严格子集判定+递归深度=1 双通道+cap 预检+治理门挂载） | T3-2-5 已落地 |

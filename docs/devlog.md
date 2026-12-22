@@ -1158,3 +1158,11 @@ node:test **48**。**版本**：pentest-dsh 2.0.6→2.0.7。开放项 #43 销账
 
 **测试**：pytest **466** / mocha **2376 passing + 2 pending + 0 failing** / panel **156** /
 node:test **48**。**版本**：pentest-dsh 2.0.7→2.0.8。
+
+### 补笔（GEN-1 同批）：mcp-server 描述 Kuzu→LadybugDB（开放项 #30 销账）
+
+用户显式授权（原为 do-not-touch 面、须逐项授权）。`scripts/mcp/d2d-mcp-server.mjs` 的
+`d2d_graph_read` 描述「向 d2d 共享状态层(Kuzu 图)…」→「(LadybugDB 图)」——存储引擎已在
+LBD-2 批翻转为 LadybugDB，描述是唯一的过时用户可见面。**仅改文案**：工具白名单、
+`isReadOnlyCypher` 预检、审计留痕三面零改动；该描述不在 `config/description-baselines.json`
+的键内（基线键=dsh 工具名），故无基线漂移。`docs/do-not-touch.md` 同批注明授权来源与改动边界。

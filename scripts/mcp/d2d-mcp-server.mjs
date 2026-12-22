@@ -36,7 +36,7 @@ export function auditEvent(kind, detail) {
 export const TOOL_DEFS = [
   {
     name: 'd2d_graph_read',
-    description: '向 d2d 共享状态层(Kuzu 图)执行只读 Cypher 查询(MATCH/RETURN/WITH; 变更语句拒绝)。写通道不外放。',
+    description: '向 d2d 共享状态层(LadybugDB 图)执行只读 Cypher 查询(MATCH/RETURN/WITH; 变更语句拒绝)。写通道不外放。',
     inputSchema: { type: 'object', properties: { cypher: { type: 'string', description: '只读 Cypher(首词 MATCH/RETURN/WITH)' } }, required: ['cypher'] },
     readonly: true,
   },
